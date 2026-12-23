@@ -1,19 +1,44 @@
 {
     "name": "@fidian/acss-live",
-    "version": "3.1.0",
+    "version": "3.2.0",
     "description": "ACSS rules generated live in your browser using a small library.",
+    "keywords": [
+        "acss",
+        "atomic-css",
+        "atomizer",
+        "css",
+        "mutationobserver",
+        "shadow-dom"
+    ],
+    "homepage": "https://github.com/fidian/acss-live#readme",
+    "bugs": {
+        "url": "https://github.com/fidian/acss-live/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/fidian/acss-live.git"
+    },
+    "license": "MIT",
+    "author": "Tyler Akins <fidian@rumkin.com>",
+    "main": "acss-live.js",
+    "unpkg": "acss-live.min.js",
+    "jsdelivr": "acss-live.min.js",
+    "files": [
+        "acss-live.js",
+        "acss-live.min.js",
+        "CSS.md",
+        "UPGRADING-2.md"
+    ],
     "scripts": {
-        "build": "npm run minify && npm run compress && npm run sizes",
-        "compress": "npm run compress-gzip && npm run compress-brotli",
-        "compress-brotli": "which brotli && brotli < acss-live.min.js > acss-live.min.js.br || :",
-        "compress-gzip": "which gzip && gzip -9 < acss-live.min.js > acss-live.min.js.gz || :",
+        "build": "npm run minify && npm run docs && npm run sizes",
+        "coverage": "rm -rf coverage && COVERAGE=coverage/tmp node --test test/*.test.js && npx --yes c8 report --temp-directory coverage/tmp --include acss-live.js --reporter text",
+        "docs": "node generate-report.js > CSS.md",
         "minify": "sed '/DEBUG_START/,/DEBUG_END/d' acss-live.js | terser --compress --mangle --module /dev/stdin > acss-live.min.js",
-        "reinstall": "rm -rf package-lock.json node_modules && npm install",
-        "sizes": "wc -c acss-live.js acss-live.min.*"
+        "sizes": "wc -c acss-live.js acss-live.min.js && gzip -9c acss-live.min.js | wc -c",
+        "test": "node --test test/*.test.js && ACSS_FILE=acss-live.min.js node --test test/*.test.js"
     },
     "devDependencies": {
-        "terser": "5.46.1"
-    },
-    "main": "acss-live.js",
-    "license": "MIT"
+        "playwright-core": "^1.66.1",
+        "terser": "^5.51.4"
+    }
 }

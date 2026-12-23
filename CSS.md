@@ -24,6 +24,10 @@ CSS Classes
     * `nc` → `no-clip`
     * `pb` → `padding-box`
     * `t` → `text`
+* `Tfc(…)` → `-webkit-text-fill-color:$_;text-fill-color:$_`
+    * `cc` → `currentcolor`
+    * `n` → `none`
+    * `tr` → `transparent`
 * `Tstkc(…)` → `-webkit-text-stroke-color:$_;text-stroke-color:$_`
     * `cc` → `currentcolor`
     * `n` → `none`
@@ -35,10 +39,6 @@ CSS Classes
     * `n` → `none`
     * `tc` → `thick`
     * `tn` → `thin`
-    * `tr` → `transparent`
-* `Tfc(…)` → `-webkot-text-fill-color:$_;text-fill-color:$_`
-    * `cc` → `currentcolor`
-    * `n` → `none`
     * `tr` → `transparent`
 * `End(…)` → `$e:$_`
     * `a` → `auto`
@@ -97,15 +97,15 @@ CSS Classes
     * `st` → `stretch`
     * `us` → `unsafe`
 * `At(…)` → `align-tracks:$,`
-    * `0` → `a`
-    * `6` → `e`
-    * `3` → `g`
-    * `2` → `i`
-    * `1` → `l`
-    * `5` → `m`
-    * `4` → `n`
-    * `7` → `n`
-    * `8` → `t`
+    * `c` → `center`
+    * `e` → `end`
+    * `fe` → `flex-end`
+    * `fs` → `flex-start`
+    * `spa` → `space-around`
+    * `spb` → `space-between`
+    * `spe` → `space-evenly`
+    * `s` → `start`
+    * `st` → `stretch`
 * `A(…)` → `all:$_`
 * `Anim(…)` → `animation:$_`
     * `a` → `alternate`
@@ -858,7 +858,7 @@ CSS Classes
 * `Bxdb(…)` → `box-decoration-break:$_`
     * `c` → `clone`
     * `s` → `slice`
-* `Bxsh(…)` → `box-shadow:$,`
+* `Bxsh(…)` → `box-shadow:$_`
     * `cc` → `currentcolor`
     * `i` → `inset`
     * `n` → `none`
@@ -1124,7 +1124,7 @@ CSS Classes
 * `Blur(…)` → `filter:blur($,)`
 * `Brightness(…)` → `filter:brightness($,)`
 * `Contrast(…)` → `filter:contrast($,)`
-* `Dropshadow(…)` → `filter:drop-shadow($,)`
+* `Dropshadow(…)` → `filter:drop-shadow($_)`
 * `Grayscale(…)` → `filter:grayscale($,)`
 * `Huerotate(…)` → `filter:hue-rotate($,)`
 * `Invert(…)` → `filter:invert($,)`
@@ -1225,7 +1225,7 @@ CSS Classes
     * `v` → `Verdana,Geneva,sans-serif`
 * `Ffs(…)` → `font-feature-settings:$_`
     * `nr` → `normal`
-* `Fk(…)` → `font-kearning:$_`
+* `Fk(…)` → `font-kerning:$_`
     * `a` → `auto`
     * `n` → `none`
     * `nr` → `normal`
@@ -1341,7 +1341,7 @@ CSS Classes
     * `nr` → `normal`
     * `t` → `text`
     * `u` → `unicode`
-* `Fvl(…)` → `font-variant-ligagures:$_`
+* `Fvl(…)` → `font-variant-ligatures:$_`
     * `cl` → `common-ligatures`
     * `cnt` → `contextual`
     * `dl` → `discretionary-ligatures`
@@ -1610,7 +1610,7 @@ CSS Classes
     * `ei` → `ethiopic-numeric`
     * `g` → `georgian`
     * `guj` → `gujarati`
-    * `gur` → `gutmukhi`
+    * `gur` → `gurmukhi`
     * `h` → `hebrew`
     * `hi` → `hiragana`
     * `hii` → `hiragana-iroha`
@@ -1630,7 +1630,7 @@ CSS Classes
     * `lg` → `lower-greek`
     * `ll` → `lower-latin`
     * `lr` → `lower-roman`
-    * `ma` → `malayam`
+    * `ma` → `malayalam`
     * `mo` → `mongolian`
     * `my` → `myanmar`
     * `n` → `none`
@@ -1643,7 +1643,7 @@ CSS Classes
     * `ta` → `tamil`
     * `te` → `telugu`
     * `th` → `thai`
-    * `ti` → `tigetan`
+    * `ti` → `tibetan`
     * `tcf` → `trad-chinese-formal`
     * `tci` → `trad-chinese-informal`
     * `ua` → `upper-alpha`
@@ -1674,7 +1674,7 @@ CSS Classes
     * `ei` → `ethiopic-numeric`
     * `g` → `georgian`
     * `guj` → `gujarati`
-    * `gur` → `gutmukhi`
+    * `gur` → `gurmukhi`
     * `h` → `hebrew`
     * `hi` → `hiragana`
     * `hii` → `hiragana-iroha`
@@ -1693,7 +1693,7 @@ CSS Classes
     * `lg` → `lower-greek`
     * `ll` → `lower-latin`
     * `lr` → `lower-roman`
-    * `ma` → `malayam`
+    * `ma` → `malayalam`
     * `mo` → `mongolian`
     * `my` → `myanmar`
     * `n` → `none`
@@ -1705,7 +1705,7 @@ CSS Classes
     * `ta` → `tamil`
     * `te` → `telugu`
     * `th` → `thai`
-    * `ti` → `tigetan`
+    * `ti` → `tibetan`
     * `tcf` → `trad-chinese-formal`
     * `tci` → `trad-chinese-informal`
     * `ua` → `upper-alpha`
@@ -2199,7 +2199,7 @@ CSS Classes
     * `us` → `unsafe`
 * `Pe(…)` → `pointer-events:$_`
     * `a` → `auto`
-    * `bb` → `bouding-box`
+    * `bb` → `bounding-box`
     * `f` → `fill`
     * `n` → `none`
     * `p` → `painted`
@@ -2491,7 +2491,7 @@ CSS Classes
     * `l` → `lowercase`
     * `ma` → `math-auto`
     * `mb` → `math-bold`
-    * `mbf` → `math-bold-franktur`
+    * `mbf` → `math-bold-fraktur`
     * `mbi` → `math-bold-italic`
     * `mbss` → `math-bold-sans-serif`
     * `mbs` → `math-bold-script`
@@ -2676,7 +2676,7 @@ CSS Classes
     * `htb` → `horizontal-tb`
     * `slr` → `sideways-lr`
     * `srl` → `sideways-rl`
-    * `vlr` → `vertical-rl`
+    * `vlr` → `vertical-lr`
     * `vrl` → `vertical-rl`
 * `Z(…)` → `z-index:$_`
     * `a` → `auto`

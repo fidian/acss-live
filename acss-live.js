@@ -1,6 +1,11 @@
 /* global document, MutationObserver, window */
 "use strict";
 (function (window, document) {
+    // Allow importing where there is no DOM, such as server-side rendering.
+    if (!document) {
+        return;
+    }
+
     // DEBUG_START
     var timerTotals = {};
 
@@ -31,7 +36,7 @@
 
             // Set to true to enable timings and performance metrics being
             // logged and sent to the console.
-            timings: false,
+            timing: false,
             // DEBUG_END
 
             // Set to true if you want to support right to left instead.
@@ -443,7 +448,7 @@
             ei: "ethiopic-numeric",
             g: "georgian",
             guj: "gujarati",
-            gur: "gutmukhi",
+            gur: "gurmukhi",
             h: "hebrew",
             hi: "hiragana",
             hii: "hiragana-iroha",
@@ -462,7 +467,7 @@
             lg: "lower-greek",
             ll: "lower-latin",
             lr: "lower-roman",
-            ma: "malayam",
+            ma: "malayalam",
             mo: "mongolian",
             my: "myanmar",
             or: "oriya",
@@ -473,7 +478,7 @@
             ta: "tamil",
             te: "telugu",
             th: "thai",
-            ti: "tigetan",
+            ti: "tibetan",
             tcf: "trad-chinese-formal",
             tci: "trad-chinese-informal",
             ua: "upper-alpha",
@@ -764,7 +769,7 @@
         // $s and $e are replaced with left and right
         // (depending on the rightToLeft setting).
         // $_ is replaced with all arguments separated by spaces.
-        // $, is replaced witl all arguments separated by commas.
+        // $, is replaced with all arguments separated by commas.
         //
         // Ordered first by individual classes by the CSS full name, not the
         // abbreviation. In cases where it's vendor prefixed, sort by the base
@@ -807,7 +812,7 @@
                 "overflowPosition",
                 "selfPosition"
             ],
-            At: ["align-tracks:$,", "alignment"], // Experimental
+            At: ["align-tracks:$,", "contentDistribution", "contentPosition"], // Experimental
             A: ["all"],
             Anim: [
                 "animation",
@@ -976,7 +981,7 @@
             Bdw: ["border-width", "lineWidth"],
             B: ["bottom", "a"],
             Bxdb: ["box-decoration-break", { s: "slice", c: "clone" }],
-            Bxsh: ["box-shadow:$,", "n", "color", { i: "inset" }],
+            Bxsh: ["box-shadow", "n", "color", { i: "inset" }],
             Bxz: ["box-sizing", { bb: "border-box", cb: "content-box" }],
             Bka: ["break-after", "breaks"],
             Bkb: ["break-before", "breaks"],
@@ -1200,7 +1205,7 @@
             ], // Mixed commas and spaces
             Ff: ["font-family:$,", "fontFamily"],
             Ffs: ["font-feature-settings", "nr"], // Mixed commas and spaces
-            Fk: ["font-kearning", "an", "nr"],
+            Fk: ["font-kerning", "an", "nr"],
             Flo: ["font-language-override", "nr"],
             Foz: ["font-optical-sizing", "an"],
             Fp: [
@@ -1250,7 +1255,7 @@
             Fvc: ["font-variant-caps", "nr", "fontCaps"],
             Fvea: ["font-variant-east-asian", "nr", "fontVariantEastAsian"],
             Fve: ["font-variant-emoji", "nr", "fontVariantEmoji"],
-            Fvl: ["font-variant-ligagures", "n", "nr", "fontVariantLig"],
+            Fvl: ["font-variant-ligatures", "n", "nr", "fontVariantLig"],
             Fvn: ["font-variant-numeric", "nr", "fontVariantNum"],
             Fvp: ["font-variant-position", "nr", "fontVariantPos"],
             Fvs: ["font-variation-settings:$,", "nr"], // Mixed spaces and commas
@@ -1636,7 +1641,7 @@
                 "pointer-events",
                 "an",
                 {
-                    bb: "bouding-box",
+                    bb: "bounding-box",
                     f: "fill",
                     p: "painted",
                     s: "stroke",
@@ -1850,7 +1855,7 @@
                 }
             ],
             Tes: ["text-emphasis-style", "n", "textEmphasisStyle"],
-            Tfc: ["-webkot-text-fill-color;text-fill-color", "color"], // Proposed
+            Tfc: ["-webkit-text-fill-color;text-fill-color", "color"], // Proposed
             Ti: [
                 "text-indent",
                 {
@@ -1904,7 +1909,7 @@
                     l: "lowercase",
                     ma: "math-auto",
                     mb: "math-bold",
-                    mbf: "math-bold-franktur",
+                    mbf: "math-bold-fraktur",
                     mbi: "math-bold-italic",
                     mbs: "math-bold-script",
                     mbss: "math-bold-sans-serif",
@@ -2054,7 +2059,7 @@
                     htb: "horizontal-tb",
                     srl: "sideways-rl",
                     slr: "sideways-lr",
-                    vlr: "vertical-rl",
+                    vlr: "vertical-lr",
                     vrl: "vertical-rl"
                 }
             ],
@@ -2089,7 +2094,7 @@
             Blur: ["filter:blur($,)"],
             Brightness: ["filter:brightness($,)"],
             Contrast: ["filter:contrast($,)"],
-            Dropshadow: ["filter:drop-shadow($,)"],
+            Dropshadow: ["filter:drop-shadow($_)"],
             Grayscale: ["filter:grayscale($,)"],
             Huerotate: ["filter:hue-rotate($,)"],
             Invert: ["filter:invert($,)"],
@@ -2144,14 +2149,25 @@
         }
     };
 
-    var makeSelector = (sel, pseudoClass, pseudoElement) =>
+    // Class names come from the page and could be anything, such as
+    // "constructor", so never look at inherited properties.
+    var lookup = (table, key) =>
+            Object.hasOwn(table, key) ? table[key] : undefined,
+        // Form controls named "children" or "classList" hide the real
+        // property of a <form>, so always use the one from the prototype.
+        getProperty = (node, name) =>
+            Reflect.get(Object.getPrototypeOf(node), name, node),
+        makeSelector = (sel, pseudoClass, pseudoElement) =>
             "." +
-            sel.replace(/[^-_a-zA-Z0-9]/g, (match) => "\\" + match) +
+            CSS.escape(sel) +
             (pseudoClass
-                ? ":" + (config.pseudoClasses[pseudoClass] || pseudoClass)
+                ? ":" +
+                  (lookup(config.pseudoClasses, pseudoClass) || pseudoClass)
                 : "") +
             (pseudoElement
-                ? "::" + (config.pseudoElements[pseudoElement] || pseudoElement)
+                ? "::" +
+                  (lookup(config.pseudoElements, pseudoElement) ||
+                      pseudoElement)
                 : ""),
         rulePattern = /^(?:([-a-z0-9]*)(?::([-a-z0-9]+))?([>_+~]|\|\|))?(\w+)(?:\(((?:\w|[,-/#$%])+)\))?(!)?(?::(\w+))?(?:::(\w+))?(?:--(\w+))?$/i,
         //                 1----------1    2----------2  3-----------3  4---4     5----------------5    6-6     7---7       8---8       9---9
@@ -2194,7 +2210,7 @@
 
             // This is the atomic CSS rule definition.
             // Example: ["background-color","color","n"]
-            var def = config.classes[match[4]];
+            var def = lookup(config.classes, match[4]);
 
             if (!def) {
                 // DEBUG_START
@@ -2222,51 +2238,68 @@
                     .reduceRight((acc, next) => Object.assign(acc, next), {}),
                 // Split multiple rules apart into individual rules.
                 // Append $_ if the rule has no value defined
+                // Skip rules that need a value when there is none
                 // Handle !important
-                rules = def[0].split(";").map((r) => {
-                    if (r.indexOf(":") < 0) {
-                        r += ":$_";
-                    }
+                rules = def[0]
+                    .split(";")
+                    .map((r) => (r.indexOf(":") < 0 ? r + ":$_" : r))
+                    .filter((r) => match[5] || !/\$[,_]/.test(r))
+                    .map(
+                        (r) =>
+                            r
+                                // Replace $_ and $, with the list of values
+                                // Look each one up in valueLookup. If it
+                                // fails (falsy), use the value verbatim.
+                                // match[5] are the arguments from the user.
+                                .replace(/\$([,_])/g, (dollarMatch) =>
+                                    match[5]
+                                        .split(",")
+                                        .map((userValue) =>
+                                            userValue.indexOf("--")
+                                                ? lookup(
+                                                      valueLookup,
+                                                      userValue
+                                                  ) || userValue
+                                                : `var(${userValue})`
+                                        )
+                                        .join(dollarMatch === "$," ? "," : " ")
+                                )
 
-                    if (match[6]) {
-                        r += "!important";
-                    }
-
-                    return r;
-                }),
+                                // Replace $s and $e with left/right based on
+                                // config
+                                .replace(
+                                    /\$s/g,
+                                    config.settings.rightToLeft
+                                        ? "right"
+                                        : "left"
+                                )
+                                .replace(
+                                    /\$e/g,
+                                    config.settings.rightToLeft
+                                        ? "left"
+                                        : "right"
+                                ) + (match[6] ? "!important" : "")
+                    ),
                 // Apply namespace and build the CSS selector
                 rule =
                     config.settings.namespace +
                     ruleSelector +
                     `{${rules.join(";")}}`;
 
-            if (match[9]) {
-                // Wrap in an atRule if one exists
-                rule = `${config.atRules[match[9]] || match[9]}{${rule}}`;
+            if (!rules.length) {
+                // DEBUG_START
+                if (config.settings.debug) {
+                    console.log("ACSS-RULE", "Needs a value: " + className);
+                }
+                // DEBUG_END
+
+                return;
             }
 
-            rule = rule
-                // Replace $_ and $, with the list of values
-                // Look each one up in valueLookup. If it fails (falsy),
-                // use the value verbatim.
-                // match[5] are the arguments from the user.
-                .replace(/\$([,_])/g, (dollarMatch) =>
-                    match[5]
-                        ?.split(",")
-                        .map((userValue) =>
-                            userValue.indexOf("--")
-                                ? valueLookup[userValue] || userValue
-                                : `var(${userValue})`
-                        )
-                        .join(dollarMatch === "$," ? "," : " ")
-                )
-
-                // Replace $s and $e with left/right based on config
-                .replace(/\$s/g, config.settings.rightToLeft ? "right" : "left")
-                .replace(
-                    /\$e/g,
-                    config.settings.rightToLeft ? "left" : "right"
-                );
+            if (match[9]) {
+                // Wrap in an atRule if one exists
+                rule = `${lookup(config.atRules, match[9]) || match[9]}{${rule}}`;
+            }
 
             // DEBUG_START
             if (config.settings.debug) {
@@ -2274,7 +2307,17 @@
             }
             // DEBUG_END
 
-            styleSheet.insertRule(rule);
+            // Invalid selectors throw. That must not stop other classes from
+            // being processed.
+            try {
+                styleSheet.insertRule(rule);
+            } catch (e) {
+                // DEBUG_START
+                if (config.settings.debug) {
+                    console.log("ACSS-RULE", "Rejected by browser: " + e);
+                }
+                // DEBUG_END
+            }
         },
         // DEBUG_START
         getElementIdentifier = (e) => {
@@ -2284,7 +2327,7 @@
                 s += "#" + e.id;
             }
 
-            for (var c of e.classList || []) {
+            for (var c of getProperty(e, "classList")) {
                 if (c) {
                     s += "." + c;
                 }
@@ -2294,12 +2337,10 @@
         },
         // DEBUG_END
         processElements = (list, processedElements, includeChildren) => {
-            // Non-recursive
-            while (list.length) {
-                var node = list.shift();
-
-                if (!processedElements.includes(node)) {
-                    processedElements.push(node);
+            // Non-recursive. Children are appended to the list during iteration.
+            for (var node of list) {
+                if (!processedElements.has(node)) {
+                    processedElements.add(node);
 
                     // DEBUG_START
                     if (config.settings.debug) {
@@ -2310,27 +2351,40 @@
                     }
                     // DEBUG_END
 
-                    for (var c of node.classList || []) {
-                        if (!definedClasses[c]) {
-                            definedClasses[c] = 1;
+                    for (var c of getProperty(node, "classList")) {
+                        if (!definedClasses.has(c)) {
+                            definedClasses.add(c);
                             processRule(c);
                         }
                     }
 
                     if (includeChildren) {
-                        for (var child of node.children || []) {
+                        for (var child of getProperty(node, "children")) {
                             list.push(child);
                         }
                     }
                 }
             }
         },
-        definedClasses = {},
+        definedClasses = new Set(),
+        hookedRoots = new WeakSet(),
         styleSheet = new CSSStyleSheet(),
         originalAttachShadow = Element.prototype.attachShadow,
+        adoptStyleSheet = (target) => {
+            var sheets = getProperty(target, "adoptedStyleSheets");
+
+            if (!sheets.includes(styleSheet)) {
+                sheets.push(styleSheet);
+            }
+        },
         hookToDocument = (target) => {
-            target.adoptedStyleSheets.push(styleSheet);
-            processElements([...target.childNodes], [], true);
+            hookedRoots.add(target);
+            adoptStyleSheet(target);
+            processElements(
+                [...getProperty(target, "children")],
+                new Set(),
+                true
+            );
 
             new MutationObserver((mutations) => {
                 // DEBUG_START
@@ -2341,7 +2395,11 @@
                 }
                 // DEBUG_END
 
-                var processedElements = [];
+                // Libraries, like Lit, replace the whole list of stylesheets
+                // after attaching the shadow root.
+                adoptStyleSheet(target);
+
+                var processedElements = new Set();
 
                 for (var mutation of mutations) {
                     // attributes = yes
@@ -2353,7 +2411,7 @@
                         // Using mutation.target.querySelectorAll('*') is much slower
                         processElements(
                             [...mutation.addedNodes].filter(
-                                (node) => node.nodeType === 1
+                                (node) => getProperty(node, "nodeType") === 1
                             ),
                             processedElements,
                             true
@@ -2402,10 +2460,15 @@
             console.log("ACSS-ATTACH-SHADOW", "Attaching shadow root to element");
         }
         // DEBUG_END
-        
-        let originalShadowRoot = this.shadowRoot,
-            result = originalAttachShadow.call(this, init);
-        originalShadowRoot || hookToDocument(result);
+
+        const result = originalAttachShadow.call(this, init);
+
+        // Declarative shadow roots are returned again by attachShadow, so they
+        // could already be hooked. Stylesheets can't be shared with other
+        // documents, such as ones made by DOMParser.
+        if (!hookedRoots.has(result) && result.ownerDocument === document) {
+            hookToDocument(result);
+        }
 
         // DEBUG_START
         timerEnd();
@@ -2429,4 +2492,4 @@
         });
     }
     // DEBUG_END
-})(window, document);
+})(globalThis.window, globalThis.document);

@@ -1,7 +1,7 @@
 ACSS-Live
 =========
 
-This is an in-browser implementation of Atomic CSS. When gzipped, it is a mere 11k, but can handle nearly every CSS property and value. The library relies on evergreen browsers and uses [MutationObserver] to detect element changes where new CSS classes may be needed. It works even into shadow DOMs, in case you are writing custom elements.
+This is an in-browser implementation of Atomic CSS. It is about 33k minified and 11k when gzipped, but can handle nearly every CSS property and value. The library relies on evergreen browsers and uses [MutationObserver] to detect element changes where new CSS classes may be needed. It works even into shadow DOMs, in case you are writing custom elements.
 
 The project was inspired by [acss-browser] - a discussion of differences is included later.
 
@@ -16,6 +16,12 @@ Add this in your `<head>` of your document, then you're done. Use the minified v
     <!-- Place this in your document's head. Make sure to include it before
          any custom elements that use shadow roots are created. -->
     <script src="https://cdn.jsdelivr.net/npm/@fidian/acss-live/acss-live.min.js"></script>
+
+Or install it with npm and import it once, before any custom elements are created. Importing it without a DOM, such as when rendering on a server, does nothing.
+
+    npm install @fidian/acss-live
+
+    import "@fidian/acss-live/acss-live.min.js";
 
 Now you can use Atomic CSS within your element's class lists. Configuration is entirely optional and often unnecessary.
 
@@ -56,7 +62,7 @@ Why Do This?
 2. The styling is attached to the elements, making maintenance significantly easier. No more worrying about breaking styles by changing DOM structure. CSS is less brittle.
 3. It is less work than adding a CSS preprocessor to get similar functionality. It's also difficult when trying to tie Atomic CSS generation into a framework such as Angular, Mithril, or React.
 3. There's no penalty or measurable performance impact from having the browser add the classes at render time. Want to prove this yourself? Modify `examples/demo.html` to include as much content as you'd like. Then check out `examples/timings.html` to see how little impact there is when building CSS classes on the fly.
-4. The total amount of code is small, easy to extend, and ends up being roughly the same size (or smaller) as the CSS you're replacing. The minified library is about 32k uncompressed. Any reasonably large application already has more CSS than that.
+4. The total amount of code is small, easy to extend, and ends up being roughly the same size (or smaller) as the CSS you're replacing. The minified library is about 33k uncompressed. Any reasonably large application already has more CSS than that.
 
 
 What is Supported
@@ -70,7 +76,7 @@ There are potentially changes to some of the selectors and values. This was done
 Troubleshooting
 ---------------
 
-First, it's most likely that your CSS class is not being generated due to invalid syntax. Check [CSS.md](css.md) for syntax, supported rules, and supported value shorthands.
+First, it's most likely that your CSS class is not being generated due to invalid syntax. Check [CSS.md](CSS.md) for syntax, supported rules, and supported value shorthands.
 
 If that does not help and you need more information, try these steps:
 
@@ -85,122 +91,80 @@ If you see the rule in the console during step 3, then the browser was instructe
 Configuring (Probably Unnecessary)
 ----------------------------------
 
-Add some JavaScript to set a global object with the sections you want to configure. You only need to add what you think you might need. In this example, it is inlined in the HTML, but you could just as easily put it in an external file. Ensure `acssLiveConfig` object is created before loading `acss-live.min.js`.
-
-Most of the things listed below are defaults. You do *NOT* need to include everything. Only configure the properties you need to change.
+Set a global `acssLiveConfig` object before loading the library. Everything is optional and is merged with the defaults, so only include what you need to change.
 
     <script>
-    // This is a large example.
     window.acssLiveConfig = {
-        // Settings where the values are not objects.
         settings: {
-            // Enable debugging in the console. Only works if you use
-            // acss-live.js instead of acss-live.min.js.
+            // Log to the console what is happening and how long it takes.
+            // These only work with acss-live.js, not acss-live.min.js.
             debug: false,
-
-            // Enable logging of timing metrics. Only works if you use
-            // acss-live.js instead of acss-live.min.js.
             timing: false,
 
-            // Set to true when your language starts on the right and goes
-            // left.
-            // false: start = left, end = right
-            // true: start = right, end = left
+            // Set to true when your language starts on the right. This swaps
+            // "start" and "end".
             rightToLeft: false,
 
-            // Optional namespace to nest all rules under. Defaults to no
-            // namespace. When used with "#example ", the class "D(b)" will
-            // generate a CSS selector of "#example .D\(b\)". You can use this
-            // to change the specificity of rules, making Atomic rules take a
-            // higher priority, or to enable ACSS classes only underneath
-            // specific elements. Please note the trailing space!
-            namespace: "body "
+            // Added before every selector, to raise the specificity or to
+            // only style what is inside an element. "#app " makes "D(b)"
+            // generate "#app .D\(b\)". Note the trailing space. Elements in
+            // shadow roots will not match a namespace outside of them.
+            namespace: "#app "
         },
 
-        // Values that you could use as shorthands in rules. This is a great
-        // way to define your color palette. These are NOT the same as CSS
-        // variables. CSS variables are actually better because they allow
-        // theming and overrides more easily. You would use them like the
-        // following classes: // Bgc(buttonColor) Bgc(buttonColorHover):h
+        // Shorthand for any property: P(gap). CSS variables are often better
+        // because they allow theming: P(--gap)
         values: {
-            buttonColor: "#0a95ff",
-            buttonColorHover: "#0074cc"
-        }
-
-        // Add additional CSS classes and their rules. Here, we make up rules
-        // in order to show off the different things that are supported.
-        classes: {
-            // Multiple styles with no parameters
-            // Same as Bdr(4px) Bdw(1px) Bds(s) Bdc(black)
-            roundedBox: ['border-radius: 4px; border: 1px solid black'],
-
-            // Anchor to the top right of the parent. In "left to right"
-            // languages the right is the "end". __START__ and __END__ are
-            // replaced with left and right according to the config.
-            // Same as Pos(a) T(0) End(0)
-            anchorTopEnd: ['position: absolute; top: 0; __END__: 0']
-
-            // Shows how to use a parameter. This parameter is mapped against
-            // the object, which provides a shorthand way to use standard
-            // values.
-            // "border-width" has no value and the arguments to the box()
-            // class will be automatically appended.
-            // box(m) is the same as Bds(s) Bdc(black) Bdw(3px)
-            box: ["border-style: solid; border-color: black; border-width", {
-                s: '1px',
-                m: '3px',
-                l: '5px'
-            }]
-
-            // Maybe you would like to use something that looks up colors?
-            // This technique will look up the "colors" property in the config
-            // and use that for shorthand values. You can specify any property.
-            // C() is a much shorter method of doing the same thing.
-            Color: ["color", 'color']
-
-            // Some CSS properties allow multiple values. $_ is replaced with
-            // all values separated by spaces and $, is replaced with all
-            // values separated by commas. When you don't specify a value
-            // for a property, $_ is automatically appended.
-            BackgroundImage: ["background-image:$,"],
-            SansSerif: ["font: \"Arial\" $_, "Helvetica Neue" $_"],
+            gap: "12px"
         },
 
-        // Media queries, breakpoints, and other useful at-rules. These are
-        // specified using two hyphens after the Atomic class, so D(n)--s
-        // will hide an element if being displayed on a small screen.
-        atRules: {
-            s: '@media only screen',
-
-            // Generally accepted screen sizes. There's more defined in
-            // acss-live.js and they are shown in examples/media-queries.html
-            //
-            // S = mobile
-            // M = tablets
-            // L = small screens, eg. laptops
-            // Default is desktop / tv / large format
-            s: "@media(max-width:480px)",
-            m: "@media(min-width:481px) and (max-width:768px)",
-            l: "@media(min-width:1025) and (max-width:1024px)"
-        },
-
-        // Set up your own colors. These are merged with the internal list of
-        // allowed color values and are used for all rules that use colors.
+        // Shorthand for any property that uses a color: C(alert) Bgc(gray1)
         color: {
-            b: "blue",
-            g: "green",
-            o: "orange",
-            r: "red",
-            y: "yellow"
+            alert: "#f7213d",
+            gray1: "#ededff"
+        },
 
-            // Or colors from your own theme
-            gray1: "#ededff",
-            gray2: "#d2e0e7",
-            alert: "#f7213d"
+        classes: {
+            // No parameters: "RoundedBox"
+            RoundedBox: ["border-radius:4px;border:1px solid black"],
+
+            // $s and $e are "left" and "right", or the other way around with
+            // rightToLeft: "AnchorTopEnd"
+            AnchorTopEnd: ["position:absolute;top:0;$e:0"],
+
+            // Properties without a value get the parameters. The rest of the
+            // list has lookup tables: either objects or names of tables, like
+            // "color". "Box(m)" and "Box(9px)" both work.
+            Box: [
+                "border-style:solid;border-width",
+                { s: "1px", m: "3px", l: "5px" }
+            ],
+
+            // $_ is replaced with the parameters separated by spaces and $,
+            // is replaced with them separated by commas: "Sans(12px)" and
+            // "Fade(opacity,color)"
+            Sans: ["font:$_ Arial,sans-serif"],
+            Fade: ["transition-duration:1s;transition-property:$,"]
+        },
+
+        // Media queries and other at-rules: "D(n)--wide"
+        atRules: {
+            wide: "@media (min-width:1600px)"
         }
     };
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@fidian/acss-live/acss-live.min.js"></script>
+
+
+Things to Know
+--------------
+
+* **Order:** newer rules are placed before older ones. When two classes set the same property with the same specificity, the class that was seen first wins. For example, `class="D(n) D(b)--s"` is always hidden. Use `!` or avoid the overlap: `D(n)--_s D(b)--s`.
+* **Untrusted markup:** class names can only make rules for elements that have that class. They can't add other selectors, `url()` or at-rules. Whoever controls class names can still restyle their own elements, such as covering the page with `Pos(f)`, so sanitize classes if that is a problem.
+* **Content Security Policy:** no `unsafe-inline` or `unsafe-eval` is needed. The library uses a constructed stylesheet.
+* **Memory:** rules are never removed. For values that change constantly, such as positions when dragging, use inline styles or CSS variables.
+* **Shadow DOM:** roots are found when `attachShadow()` is called. Declarative shadow roots and ones made before loading the library are not styled.
+* **Browsers:** Chrome 99, Edge 99, Firefox 101, Safari 16.4 or newer.
 
 
 Similarities and Differences vs Atomizer
@@ -210,7 +174,9 @@ First off, I think [Atomizer] is a fantastic tool. I don't want to downplay the 
 
 This tool follows the same shorthand as [Atomizer] and [acss-browser] with a few trade-offs:
 
-* This does not change color codes from short to long because the point isn't to make tiny stylesheets, it is to style in the browser.
+* Colors are used as written. For opacity, use `#rrggbbaa` or `#rgba` instead of `#rgb.5`.
+* Fractions are not calculated. Use `W(50%)` instead of `W(1/2)`.
+* Some values have different names, such as `Jc(spb)` for `space-between`, `Bgc(tr)` for `transparent`, `Bgr(nre)` for `no-repeat` and `Ff(ssf)` for `sans-serif`. See [CSS.md](CSS.md).
 * Atomizer's `Bd` helper (not `Bd(...)` rule) is renamed to `Bd1` to not conflict with `Bd`.
 * Helpers can get arguments, but they get ignored. Extra arguments can be passed to rules and they are likewise ignored. This isn't a syntax checker.
 * Does not consolidate styles in the same way as Atomizer. This will generate one rule per class instead of trying to minify the generated CSS.
@@ -222,86 +188,17 @@ This tool follows the same shorthand as [Atomizer] and [acss-browser] with a few
 * Old IE hacks (star hacks and `zoom: 1` rules) are removed.
 * Removed combined values for `Bgp`. Use commas instead of underlines.
 * Renamed border classes to use `1` at the end, like `Bdstart1` for consistency and to not conflict because CSS is case-insensitive.
-* Removed various complex rules, combined styles, and hacks. If you want to add them to your `acssLiveConfig` object (when possible) or your site's CSS, I have included examples of both for each removed item.
-    * `BfcHack` - The styles supplied don't adequately solve the needs.
+* Removed various complex rules, combined styles, and hacks. Use these or add them to your site's CSS:
+    * `Cf` (clearfix) - Use `D(fr)` on the container or `Cl(b)` on the next element.
+    * `Ell` - Use `Ov(h) Tov(e) Whs(nw)`.
+    * `Hidden` - Use the [`hidden` HTML attribute](https://caniuse.com/hidden) or your own class for screen readers.
+    * `IbBox` - Use `D(ib) Va(top)`.
+    * `LineClamp` - Add your own CSS with `-webkit-line-clamp`.
+    * `Row` - Use `Cl(b) D(ib) Va(top) W(100%) Bxz(bb)`.
+    * `StretchedBox` - Use `Pos(a) T(0) B(0) Start(0) End(0)`.
+    * `BfcHack` - Use `D(fr)`.
 
-          // CSS
-          .BfcHack { display: table-cell; width: 1600px; }
-
-          // acssLiveConfig's classes object
-          BfcHack: ["display:table-cell;width:1600px"]
-
-    * `Clearfix` - If your layout uses floating elements, either leverage `C(b)` on the next element or add the style back in.
-
-          // CSS
-          .Cf:before { content: " "; display: "table"; }
-          .Cf:after { content: " "; display: "table"; clear: both; }
-
-    * `Ell` - Use `Tov(e)` for ellipsis instead.
-
-          // CSS
-          .Ell { max-width: 100%; white-space: nowrap; overflow: hidden;
-              text-overflow: ellipsis; hyphens: none }
-          .Ell:after { content: ""; font-size: 0; visibility: hidden;
-              display: inline-block; overflow: hidden; height: 0; width: 0 }
-
-          // acssLiveConfig classes object can only do the first part
-          Ell: ["max-width:100%;white-space:nowrap;overflow:hidden;" +
-              "text-overflow:ellipsis;hyphens:none"]
-
-    * `Hidden` - Hides content but keeps it available for screen readers. Use the [`hidden` HTML attribute](https://caniuse.com/hidden).
-
-          // CSS
-          .Hidden { position: absolute!important; clip: rect(1px,2px,1px,1px);
-              padding: 0!important; border: 0!important; height: 1px!important;
-              width: 1px!important; overflow: hidden }
-
-          // acssLiveConfig's classes object
-          Hidden: ["position:absolute!important;clip:rect(1px,2px,1px,1px);" +
-              "padding:0!important;border:0!important;height:1px!important;" +
-              "width:1px!important;overflow:hidden"]
-
-    * `IbBox` - Use `D(ib) Va(t)`.
-
-          // CSS
-          IbBox: { display: inline-block; vertical-align: top }
-
-          // acssLiveConfig's classes object
-          IbBox: ["display:inline-block;vertical-align:top"]
-
-    * `LineClamp` - Use `Lc()`, which is [supported in modern browsers](https://caniuse.com/css-line-clamp) even though it's only proposed to be added to the CSS spec.
-
-          // CSS - note that the .LineClamp class needs both N and H changed.
-          [class*=LineClamp] { display: -webkit-box; -webkit-box-orient:vertical;
-              overflow:hidden }
-          a[class*=LineClamp] { display: inline-block; display: -webkit-box; }
-          a[class*=LineClamp]:after { content: "."; font-size: 0;
-              visibility: hidden; display: inline-block; overflow: hidden;
-              height: 0; width: 0; }
-          @supports (display:-moz-box) {
-              [class*=LineClamp] { display: block }
-          }
-          .LineClamp(N,H) { -webkit-line-clamp: N; max-height: H }
-
-    * `Row` - Use `C(b) D(ib) Va(t) W(100%) Bxz(bb)`.
-
-          // CSS
-          .Row { clear: both; display: inline-block; vertical-align: top;
-              width: 100%; box-sizing: border-box }
-
-          // acssLiveConfig's classes object
-          Row: ["clear:both;display:inline-block;vertical-align:top;width:100%;box-sizing:border-box"]
-
-    * `StretchedBox` - Use `Pos(a) T(0) B(0) Start(0) End(0)` to keep with ACSS philosophy of single, reusable classes.
-
-          // CSS
-          .StretchedBox: { position: absolute; top: 0; right: 0; bottom: 0;
-              left: 0 }
-
-          // acssLiveConfig's classes object
-          StretchedBox: ["position:absolute;top:0;right:0;bottom:0;left:0"]
-
-Finally, let's talk about size. This project's code is pretty large for a simple library - about 80k of source. Thankfully it shrinks well using about 32k minified and about 10k compressed. Compare this to [acss-browser]'s nearly 800k of source and just under 200k minified. This size comes with a price, and the biggest is that style parameters are not validated in any way. If you type it, the rule will be added. A few of the differences listed above also cut the size down. Any helper or rule can take any number of parameters and this library won't validate that you have the right amount. Also, since this targets the browser instead of attempting to write out a minified CSS file, the code generator doesn't need to combine rules to make the output smaller.
+Finally, let's talk about size. This project's code is pretty large for a simple library - about 80k of source. Thankfully it shrinks well using about 33k minified and about 11k compressed. Compare this to [acss-browser]'s nearly 800k of source and just under 200k minified. This size comes with a price, and the biggest is that style parameters are not validated in any way. If you type it, the rule will be added. A few of the differences listed above also cut the size down. Any helper or rule can take any number of parameters and this library won't validate that you have the right amount. Also, since this targets the browser instead of attempting to write out a minified CSS file, the code generator doesn't need to combine rules to make the output smaller.
 
 Even with the above considerations, there are a couple things that I believe are better.
 
@@ -317,6 +214,10 @@ Even with the above considerations, there are a couple things that I believe are
 Upgrading
 ---------
 
+### Version 3.2
+
+No changes are necessary. Some classes that never worked now do, such as `Bxsh(0,1px,2px,red)` and `Dropshadow(0,1px,red)`. Parameters for those are now separated by spaces; use a comma-separated list of shadows in a CSS variable. Classes that need a parameter, like `Ff`, no longer make a rule without one.
+
 ### Version 3
 
 Version 3 allows styling to go into shadow DOMs by linking the stylesheet to each shadow root. No changes are necessary to handle the update, though now all custom elements that use a shadow root could now get more styling. In order for this to work, ACSS-Live needs to be set up and working before any shadow roots are attached.
@@ -326,6 +227,21 @@ Version 3 allows styling to go into shadow DOMs by linking the stylesheet to eac
 Version 2 was a major change with nearly doubling the amount of CSS this can handle. Atomic classes were changed, values were changed, `$0` through `$9` were removed, `$_` and `$,` were added, and a fairly thorough scrubbing of all CSS classes was performed. More lookup tables were made, many of which are intentionally mirroring the CSS spec's naming, and now lookup tables can be cascaded.
 
 When upgrading to this version, go through your CSS carefully. There's detailed notes about the changes in [UPGRADING-2.md](UPGRADING-2.md).
+
+
+Development
+-----------
+
+    npm install
+    npm run build      # minify and update CSS.md
+    npm test           # test both builds, needs Chrome
+    npm run coverage
+
+
+License
+-------
+
+[MIT](LICENSE)
 
 [acss-browser]: https://github.com/acss-io/acss-browser
 [Atomizer]: https://acss.io/reference.html
