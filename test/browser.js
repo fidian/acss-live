@@ -164,7 +164,9 @@ async function rules(classNames, options) {
 
             return (
                 sorted
-                    ? [...document.adoptedStyleSheets[0].cssRules]
+                    ? document.adoptedStyleSheets.flatMap((sheet) => [
+                          ...sheet.cssRules
+                      ])
                     : found.filter((rule) => rule.parentStyleSheet)
             ).map((rule) => rule.cssText.replace(/\s+/g, " "));
         },
