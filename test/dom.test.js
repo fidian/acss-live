@@ -231,7 +231,7 @@ test(
     { skip: !source.includes("DEBUG_START") },
     async () => {
         const { result, errors } = await run(
-            `<p id="x" class="D(n) D( Nope D(n):nope Ff"></p>`,
+            `<p id="x" class="D(n) D( Nope D(n):nope Ff D(n)--nope"></p>`,
             async () => {
                 document.querySelector("p").attachShadow({ mode: "open" });
                 await new Promise((resolve) => setTimeout(resolve, 50));
@@ -257,6 +257,7 @@ test(
         assert.match(logs, /Did not match pattern/);
         assert.match(logs, /No class matches: Nope/);
         assert.match(logs, /Needs a value: Ff/);
+        assert.match(logs, /No at-rule matches: nope/);
         assert.match(logs, /Rejected by browser: SyntaxError/);
         assert.ok(result.timings.includes("ACSS-SETUP"));
     }

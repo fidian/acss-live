@@ -2223,6 +2223,18 @@
                 return;
             }
 
+            var atRule = lookup(config.atRules, match[9]);
+
+            if (match[9] && !atRule) {
+                // DEBUG_START
+                if (config.settings.debug) {
+                    console.log("ACSS-RULE", "No at-rule matches: " + match[9]);
+                }
+                // DEBUG_END
+
+                return;
+            }
+
             // Build a CSS rule selector out of the bits that match
             var ruleSelector = `${
                     match[1]
@@ -2296,9 +2308,8 @@
                 return;
             }
 
-            if (match[9]) {
-                // Wrap in an atRule if one exists
-                rule = `${lookup(config.atRules, match[9]) || match[9]}{${rule}}`;
+            if (atRule) {
+                rule = `${atRule}{${rule}}`;
             }
 
             // DEBUG_START

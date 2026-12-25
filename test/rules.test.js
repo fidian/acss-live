@@ -73,6 +73,20 @@ test("a parent's pseudo-class needs a parent", async () => {
     });
 });
 
+test("an unknown at-rule does not make a rule", async () => {
+    const result = await rules([
+        "D(n)--nosuch",
+        "D(n)--media",
+        "D(n)--toString",
+        "D(n)--p"
+    ]);
+
+    assert.deepEqual(result, {
+        rules: ["@media print { .D\\(n\\)--p { display: none; } }"],
+        errors: []
+    });
+});
+
 test("a class name can not add CSS", async () => {
     const attacks = [
         "C(red}body{color:blue)",

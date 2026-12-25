@@ -149,7 +149,8 @@ Set a global `acssLiveConfig` object before loading the library. Everything is o
             Fade: ["transition-duration:1s;transition-property:$,"]
         },
 
-        // Media queries and other at-rules: "D(n)--wide"
+        // Media queries and other at-rules: "D(n)--wide". Names that are
+        // not listed here or in CSS.md do not make a rule.
         atRules: {
             wide: "@media (min-width:1600px)"
         }
