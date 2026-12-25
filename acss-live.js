@@ -2368,7 +2368,19 @@
             // being processed.
             try {
                 styleSheet.insertRule(rule, low);
-                sortKeys.splice(low, 0, sortKey);
+
+                // Values that the browser does not support leave an empty
+                // rule, which could be inside of an at-rule.
+                if (/{\s*}\s*}?$/.test(styleSheet.cssRules[low].cssText)) {
+                    styleSheet.deleteRule(low);
+                    // DEBUG_START
+                    if (config.settings.debug) {
+                        console.log("ACSS-RULE", "Not supported: " + rule);
+                    }
+                    // DEBUG_END
+                } else {
+                    sortKeys.splice(low, 0, sortKey);
+                }
             } catch (e) {
                 // DEBUG_START
                 if (config.settings.debug) {

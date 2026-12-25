@@ -87,6 +87,45 @@ test("an unknown at-rule does not make a rule", async () => {
     });
 });
 
+test("values that are not supported do not leave empty rules", async () => {
+    const result = await rules(
+        [
+            "D(asdf)",
+            "Pt(1px)",
+            "D(asdf)--p",
+            "D(n)::nope--p",
+            "D(asdf):h",
+            "P(1px)",
+            // The browser can't know if a variable is valid
+            "D(--asdf)",
+            // Only one of the two properties is supported
+            "Tfc(red)",
+            "Braces",
+            "Empty"
+        ],
+        {
+            sorted: true,
+            head: `<script>acssLiveConfig = { classes: {
+                Braces: ['content:"{}"'],
+                Empty: ["--empty:"]
+            } }</script>`
+        }
+    );
+
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(
+        result.rules.map((rule) => rule.replace(/\\/g, "")),
+        [
+            ".D(--asdf) { display: var(--asdf); }",
+            ".P(1px) { padding: 1px; }",
+            ".Pt(1px) { padding-top: 1px; }",
+            ".Tfc(red) { -webkit-text-fill-color: red; }",
+            '.Braces { content: "{}"; }',
+            ".Empty { --empty: ; }"
+        ]
+    );
+});
+
 test("a class name can not add CSS", async () => {
     const attacks = [
         "C(red}body{color:blue)",
@@ -129,7 +168,6 @@ test("names of inherited properties are not lookups", async () => {
 
     assert.deepEqual(result.errors, []);
     assert.deepEqual(result.rules, [
-        ".C\\(constructor\\) { }",
         ".Ff\\(valueOf\\) { font-family: valueOf; }",
         ".C\\(red\\) { color: red; }"
     ]);
@@ -158,8 +196,7 @@ test("replaces $s, $e and $_ only in declarations", async () => {
     assert.deepEqual(result, {
         rules: [
             ".Fl\\(\\$s\\) { float: left; }",
-            ".Fl\\(\\$e\\) { float: right; }",
-            ".Ff\\(a\\,\\$_\\) { }"
+            ".Fl\\(\\$e\\) { float: right; }"
         ],
         errors: []
     });
