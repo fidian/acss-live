@@ -70,6 +70,8 @@ What is Supported
 
 Everything from [Atomic CSS Reference](https://acss.io/reference.html), including a parent selector, parent pseudoclass, descendant selector, atomic class, parameters, pseudoclass, pseudoelement, and at-rule. Any exceptions are called out farther below. Also, almost everything related to CSS from [Emmet](https://docs.emmet.io/cheat-sheet/) is included.
 
+A parent pseudoclass needs a parent: `box:h_D(n)` hides the element when the parent with the class `box` is hovered. Without the parent, `:h_D(n)` does not make a rule. Use `D(n):h` to hide the element when it is hovered itself.
+
 There are potentially changes to some of the selectors and values. This was done intentionally for consistency throughout.
 
 

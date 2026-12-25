@@ -52,6 +52,27 @@ test("ignores classes that are not atomic", async () => {
     assert.deepEqual(result, { rules: [], errors: [] });
 });
 
+test("a parent's pseudo-class needs a parent", async () => {
+    const result = await rules([
+        ":h_D(n)",
+        ":h>D(n)",
+        ":h+D(n)",
+        ":h~D(n)",
+        ":h||D(n)",
+        ":hover_D(n)!:f::b--p",
+        "a:h_D(n)",
+        "D(n):h"
+    ]);
+
+    assert.deepEqual(result, {
+        rules: [
+            ".a:hover .a\\:h_D\\(n\\) { display: none; }",
+            ".D\\(n\\)\\:h:hover { display: none; }"
+        ],
+        errors: []
+    });
+});
+
 test("a class name can not add CSS", async () => {
     const attacks = [
         "C(red}body{color:blue)",

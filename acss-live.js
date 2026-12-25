@@ -2169,10 +2169,10 @@
                   (lookup(config.pseudoElements, pseudoElement) ||
                       pseudoElement)
                 : ""),
-        rulePattern = /^(?:([-a-z0-9]*)(?::([-a-z0-9]+))?([>_+~]|\|\|))?(\w+)(?:\(((?:\w|[,-/#$%])+)\))?(!)?(?::(\w+))?(?:::(\w+))?(?:--(\w+))?$/i,
-        //                 1----------1    2----------2  3-----------3  4---4     5----------------5    6-6     7---7       8---8       9---9
+        rulePattern = /^(?:(?:([-a-z0-9]+)(?::([-a-z0-9]+))?)?([>_+~]|\|\|))?(\w+)(?:\(((?:\w|[,-/#$%])+)\))?(!)?(?::(\w+))?(?:::(\w+))?(?:--(\w+))?$/i,
+        //                    1----------1    2----------2    3-----------3  4---4     5----------------5    6-6     7---7       8---8       9---9
         // 1: parent selector to match an element name, matches a-z, A-Z, 0-9, plus hyphens
-        // 2: parent pseudoclass, preferably shorthand from config.pseudoClasses, matches a-z, A-Z, 0-9, plus hyphens
+        // 2: parent pseudoclass, only with a parent selector, preferably shorthand from config.pseudoClasses, matches a-z, A-Z, 0-9, plus hyphens
         // 3: combinator, one of > _ + ~ ||
         //    || is experimental
         // 4: atomic selector, matches \w+
