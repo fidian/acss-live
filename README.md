@@ -1,7 +1,7 @@
 ACSS-Live
 =========
 
-This is an in-browser implementation of Atomic CSS. It is about 33k minified and 11k when gzipped, but can handle nearly every CSS property and value. The library relies on evergreen browsers and uses [MutationObserver] to detect element changes where new CSS classes may be needed. It works even into shadow DOMs, in case you are writing custom elements.
+This is an in-browser implementation of Atomic CSS. It is about 34k minified and 11k when gzipped, but can handle nearly every CSS property and value. The library relies on evergreen browsers and uses [MutationObserver] to detect element changes where new CSS classes may be needed. It works even into shadow DOMs, in case you are writing custom elements.
 
 The project was inspired by [acss-browser] - a discussion of differences is included later.
 
@@ -62,7 +62,7 @@ Why Do This?
 2. The styling is attached to the elements, making maintenance significantly easier. No more worrying about breaking styles by changing DOM structure. CSS is less brittle.
 3. It is less work than adding a CSS preprocessor to get similar functionality. It's also difficult when trying to tie Atomic CSS generation into a framework such as Angular, Mithril, or React.
 3. There's no penalty or measurable performance impact from having the browser add the classes at render time. Want to prove this yourself? Modify `examples/demo.html` to include as much content as you'd like. Then check out `examples/timings.html` to see how little impact there is when building CSS classes on the fly.
-4. The total amount of code is small, easy to extend, and ends up being roughly the same size (or smaller) as the CSS you're replacing. The minified library is about 33k uncompressed. Any reasonably large application already has more CSS than that.
+4. The total amount of code is small, easy to extend, and ends up being roughly the same size (or smaller) as the CSS you're replacing. The minified library is about 34k uncompressed. Any reasonably large application already has more CSS than that.
 
 
 What is Supported
@@ -175,7 +175,13 @@ Call `acssLive.disconnect()` to stop watching the page and all shadow roots, suc
 Things to Know
 --------------
 
-* **Order:** newer rules are placed before older ones. When two classes set the same property with the same specificity, the class that was seen first wins. For example, `class="D(n) D(b)--s"` is always hidden. Use `!` or avoid the overlap: `D(n)--_s D(b)--s`.
+* **Order:** it does not matter which class is seen first or how the classes are ordered in the `class` attribute. When classes set the same property with the same specificity, the winner is decided like Atomizer does:
+    1. Media queries win over rules without one: `D(n) D(b)--s` is visible on small screens. Narrower default sizes win over wider ones, then come color schemes, then print, then your own `atRules` in the order they are listed.
+    2. Specific properties win over shorthands: `P(10px) Pt(0)` has no padding at the top. For borders, sides are before colors, then styles, then widths. Your own `classes` win over the ones in the library.
+    3. Then `:link`, `:visited`, `:focus`, `:hover` and `:active` win in that order, and all of them over other pseudo-classes.
+    4. For the same property, the last class name when sorted wins: `C(red)` over `C(blue)`. Avoid this one.
+
+    Use `!` when you need another order.
 * **Untrusted markup:** class names can only make rules for elements that have that class. They can't add other selectors, `url()` or at-rules. Whoever controls class names can still restyle their own elements, such as covering the page with `Pos(f)`, so sanitize classes if that is a problem.
 * **Content Security Policy:** no `unsafe-inline` or `unsafe-eval` is needed. The library uses a constructed stylesheet.
 * **Memory:** rules are never removed. For values that change constantly, such as positions when dragging, use inline styles or CSS variables.
@@ -214,7 +220,7 @@ This tool follows the same shorthand as [Atomizer] and [acss-browser] with a few
     * `StretchedBox` - Use `Pos(a) T(0) B(0) Start(0) End(0)`.
     * `BfcHack` - Use `D(fr)`.
 
-Finally, let's talk about size. This project's code is pretty large for a simple library - about 80k of source. Thankfully it shrinks well using about 33k minified and about 11k compressed. Compare this to [acss-browser]'s nearly 800k of source and just under 200k minified. This size comes with a price, and the biggest is that style parameters are not validated in any way. If you type it, the rule will be added. A few of the differences listed above also cut the size down. Any helper or rule can take any number of parameters and this library won't validate that you have the right amount. Also, since this targets the browser instead of attempting to write out a minified CSS file, the code generator doesn't need to combine rules to make the output smaller.
+Finally, let's talk about size. This project's code is pretty large for a simple library - about 80k of source. Thankfully it shrinks well using about 34k minified and about 11k compressed. Compare this to [acss-browser]'s nearly 800k of source and just under 200k minified. This size comes with a price, and the biggest is that style parameters are not validated in any way. If you type it, the rule will be added. A few of the differences listed above also cut the size down. Any helper or rule can take any number of parameters and this library won't validate that you have the right amount. Also, since this targets the browser instead of attempting to write out a minified CSS file, the code generator doesn't need to combine rules to make the output smaller.
 
 Even with the above considerations, there are a couple things that I believe are better.
 

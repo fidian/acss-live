@@ -58,10 +58,10 @@ test("does not repeat rules or loop on its own changes", async () => {
         let calls = 0;
         const original = CSSStyleSheet.prototype.insertRule;
 
-        CSSStyleSheet.prototype.insertRule = function (rule) {
+        CSSStyleSheet.prototype.insertRule = function (...args) {
             calls += 1;
 
-            return original.call(this, rule);
+            return original.apply(this, args);
         };
         document.body.innerHTML = `<p class="D(b)"></p><p class="D(b)"></p>`;
         await tick();
@@ -128,7 +128,8 @@ for (const late of [false, true]) {
         const { result, errors } = await run(
             declarative,
             async () => {
-                const tick = () => new Promise((resolve) => setTimeout(resolve));
+                const tick = () =>
+                    new Promise((resolve) => setTimeout(resolve));
                 const outer = document.querySelector("p").shadowRoot;
                 const inner = outer.querySelector("div").shadowRoot;
                 const opacity = (root) =>

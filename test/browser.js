@@ -136,12 +136,23 @@ async function serveSlowly(body, chunks) {
 
 /**
  * Generate rules for class names. Returns the rules in the order they were
- * found; the library puts newer rules first.
+ * found, or as they are in the stylesheet with options.sorted.
  */
 async function rules(classNames, options) {
     const { result, errors } = await run(
         "",
-        async (list) => {
+        async ({ list, sorted }) => {
+            const found = [];
+            const original = CSSStyleSheet.prototype.insertRule;
+
+            CSSStyleSheet.prototype.insertRule = function (...args) {
+                const index = original.apply(this, args);
+
+                found.push(this.cssRules[index]);
+
+                return index;
+            };
+
             for (const className of list) {
                 const element = document.createElement("div");
 
@@ -151,11 +162,16 @@ async function rules(classNames, options) {
 
             await new Promise((resolve) => setTimeout(resolve));
 
-            return [...document.adoptedStyleSheets[0].cssRules]
-                .map((rule) => rule.cssText.replace(/\s+/g, " "))
-                .reverse();
+            return (
+                sorted
+                    ? [...document.adoptedStyleSheets[0].cssRules]
+                    : found.filter((rule) => rule.parentStyleSheet)
+            ).map((rule) => rule.cssText.replace(/\s+/g, " "));
         },
-        { ...options, arg: [].concat(classNames) }
+        {
+            ...options,
+            arg: { list: [].concat(classNames), sorted: options?.sorted }
+        }
     );
 
     return { rules: result, errors };

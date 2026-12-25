@@ -631,8 +631,8 @@
 
         // Other lookup values
 
+        // The order matters. Later ones win over earlier ones.
         pseudoClasses: {
-            a: "active",
             al: "any-link",
             af: "autofill",
             b: "blank", // Experimental
@@ -648,16 +648,12 @@
             fi: "first",
             fc: "first-child",
             fot: "first-of-type",
-            f: "focus",
-            fv: "focus-visible",
-            fw: "focus-within",
             fs: "fullscreen",
             fu: "future",
             // Can not support :has()
             ho: "host",
             // Can not support :host-context()
             // Can not support :host()
-            h: "hover",
             ir: "in-range",
             ind: "indeterminate",
             inv: "invalid",
@@ -667,7 +663,6 @@
             lot: "last-of-type",
             l: "left",
             start: "$s", // Typically $s = left
-            li: "link",
             lli: "local-link",
             m: "modal",
             // Can not support :not()
@@ -700,8 +695,17 @@
             ui: "user-invalid", // Experimental
             uv: "user-valid", // Experimental
             va: "valid",
-            vi: "visited"
             // Can not support :where()
+
+            // These are often true at the same time, so the most specific
+            // state is last
+            li: "link",
+            vi: "visited",
+            fw: "focus-within",
+            f: "focus",
+            fv: "focus-visible",
+            h: "hover",
+            a: "active"
         },
 
         pseudoElements: {
@@ -737,33 +741,37 @@
         },
 
         // Media queries and other at-rules
+        // The order matters. Later ones win over earlier ones.
         atRules: {
-            // Color schemes
-            dk: "@media (prefers-color-scheme:dark)",
-            _dk: "@media not all and (prefers-color-scheme:dark)",
-            lt: "@media (prefers-color-scheme:light)",
-            _lt: "@media not all and (prefers-color-scheme:light)",
-
-            // Print version
-            p: "@media print",
+            // Not print
             _p: "@media not print",
 
-            // Generally accepted screen sizes
+            // Generally accepted screen sizes, the widest range first so the
+            // narrowest wins
             // S = mobile                         0      -  480px
             // M = landscape mobile, tablets    480.0001 -  768px
             // L = landscape tablets            768.0001 - 1024px
-            s: "@media (max-width:480px)",
-            _s: "@media (min-width:480.0001px)",
-            sm: "@media (max-width:768px)",
-            _sm: "@media (min-width:768.0001px)",
-            m: "@media (min-width:480.0001px) and (max-width:768px)",
-            _m: "@media (max-width:480px) or (min-width:768.0001px)",
             sml: "@media (max-width:1024px)",
-            _sml: "@media (min-width:1024.0001px)",
+            _s: "@media (min-width:480.0001px)",
+            _m: "@media (max-width:480px) or (min-width:768.0001px)",
+            _l: "@media (max-width:768px) or (min-width:1024.0001px)",
+            sm: "@media (max-width:768px)",
             ml: "@media (min-width:480.0001px) and (max-width:1024px)",
+            _sm: "@media (min-width:768.0001px)",
             _ml: "@media (max-width:480px) or (min-width:1024.0001px)",
+            s: "@media (max-width:480px)",
+            m: "@media (min-width:480.0001px) and (max-width:768px)",
             l: "@media (min-width:768.0001px) and (max-width:1024px)",
-            _l: "@media (max-width:768px) or (min-width:1024.0001px)"
+            _sml: "@media (min-width:1024.0001px)",
+
+            // Color schemes
+            _dk: "@media not all and (prefers-color-scheme:dark)",
+            _lt: "@media not all and (prefers-color-scheme:light)",
+            dk: "@media (prefers-color-scheme:dark)",
+            lt: "@media (prefers-color-scheme:light)",
+
+            // Print version
+            p: "@media print"
         },
 
         // $s and $e are replaced with left and right
@@ -785,8 +793,43 @@
         // both spaces and commas. One was picked, but that may change in the
         // future. It's suggested you use individual properties instead of
         // combined ones.
+        //
+        // The order matters. Later ones win over earlier ones, so shorthands
+        // must be before the properties they set: border, then sides, then
+        // colors, styles and widths.
         classes: {
+            A: ["all"],
             Acc: ["accent-color", "a", "color"],
+            Plc: [
+                "place-content",
+                "nr",
+                "st",
+                "baselinePosition",
+                "overflowPosition",
+                "selfPosition",
+                "contentDistribution",
+                "contentPosition",
+                "lr"
+            ],
+            Pli: [
+                "place-items",
+                "nr",
+                "st",
+                "baselinePosition",
+                "overflowPosition",
+                "selfPosition",
+                "lr"
+            ],
+            Pls: [
+                "place-self",
+                "a",
+                "nr",
+                "st",
+                "baselinePosition",
+                "overflowPosition",
+                "selfPosition",
+                "lr"
+            ],
             Ac: [
                 "align-content",
                 "nr",
@@ -813,7 +856,6 @@
                 "selfPosition"
             ],
             At: ["align-tracks:$,", "contentDistribution", "contentPosition"], // Experimental
-            A: ["all"],
             Anim: [
                 "animation",
                 "easingFunction",
@@ -902,83 +944,103 @@
             Bgz: ["background-size", "a", "bgSize"], // Mixed commas and spaces
             Blkz: ["block-size"],
             Bd: ["border", "lineWidth", "lineStyle", "color"],
+            Bdx: ["border-left;border-right"],
+            Bdy: ["border-top;border-bottom"],
             Bdblk: ["border-block", "lineWidth", "lineStyle", "color"],
-            Bdblkc: ["border-block-color", "color"],
-            Bdblke: ["border-block-end", "lineWidth", "lineStyle", "color"],
-            Bdblkec: ["border-block-end-color", "color"],
-            Bdblkes: ["border-block-end-style", "lineStyle"],
-            Bdblkew: ["border-block-end-width", "lineWidth"],
-            Bdblks: ["border-block-start", "lineWidth", "lineStyle", "color"],
-            Bdblksc: ["border-block-start-color", "color"],
-            Bdblkss: ["border-block-start-style", "lineStyle"],
-            Bdblksw: ["border-block-start-width", "lineWidth"],
-            Bdblkst: ["border-block-style", "lineStyle"],
-            Bdblkw: ["border-block-width", "lineWidth"],
-            Bdb: ["border-bottom", "lineWidth", "lineStyle", "color"],
-            Bdbc: ["border-bottom-color", "color"],
-            Bdblrs: ["border-bottom-left-radius"],
-            Bdbstartrs: ["border-bottom-$s-radius"], // Typically $s = left
-            Bdbrrs: ["border-bottom-right-radius"],
-            Bdbendrs: ["border-bottom-$e-radius"], // Typically $e = right
-            Bdbs: ["border-bottom-style", "lineStyle"],
-            Bdbw: ["border-bottom-width", "lineWidth"],
-            Bdcl: ["border-collapse", { c: "collapse", s: "separate" }],
-            Bdc: ["border-color", "color"],
-            Bdeers: ["border-end-end-radius"],
-            Bdesrs: ["border-end-start-radius"],
-            Bdi: ["border-image", "an", "f", "rrss"],
-            Bdio: ["border-image-outset"],
-            Bdir: ["border-image-repeat", "rrss"],
-            Bdisl: ["border-image-slice", { f: "fill" }],
-            Bdiso: ["border-image-source", "n"],
-            Bdiw: ["border-image-width", "a"],
             Bdinl: ["border-inline", "lineWidth", "lineStyle", "color"],
-            Bdinlc: ["border-inline-color", "color"],
-            Bdinlend: ["border-inline-end", "lineWidth", "lineStyle", "color"],
-            Bdinlendc: ["border-inline-end-color", "color"],
-            Bdinlends: ["border-inline-end-style", "lineStyle"],
-            Bdinlendw: ["border-inline-end-width", "lineWidth"],
+            Bdt: ["border-top", "lineWidth", "lineStyle", "color"],
+            Bdr: ["border-right", "lineWidth", "lineStyle", "color"],
+            Bdb: ["border-bottom", "lineWidth", "lineStyle", "color"],
+            Bdl: ["border-left", "lineWidth", "lineStyle", "color"],
+            Bdstart: ["border-$s", "lineWidth", "lineStyle", "color"], // Typically $s = left
+            Bdend: ["border-$e", "lineWidth", "lineStyle", "color"], // Typically $e = right
+            Bdblks: ["border-block-start", "lineWidth", "lineStyle", "color"],
+            Bdblke: ["border-block-end", "lineWidth", "lineStyle", "color"],
             Bdinlstart: [
                 "border-inline-start",
                 "lineWidth",
                 "lineStyle",
                 "color"
             ],
-            Bdinlstartc: ["border-inline-start-color", "color"],
-            Bdinlstarts: ["border-inline-start-style", "lineStyle"],
-            Bdinlstartw: ["border-inline-start-width", "lineWidth"],
-            Bdinls: ["border-inline-style"],
-            Bdinlw: ["border-inline-width", "lineWidth"],
-            Bdl: ["border-left", "lineWidth", "lineStyle", "color"],
-            Bdstart: ["border-$s", "lineWidth", "lineStyle", "color"], // Typically $s = left
+            Bdinlend: ["border-inline-end", "lineWidth", "lineStyle", "color"],
+            Bd1: ["border-width:1px;border-style:solid"],
+            Bdx1: ["border-width:0 1px;border-style:solid"],
+            Bdy1: ["border-width:1px 0;border-style:solid"],
+            Bdt1: ["border-width:1px 0 0 0;border-style:solid"],
+            Bdr1: ["border-width:0;border-right-width:1px;border-style:solid"],
+            Bdb1: ["border-width:0 0 1px;border-style:solid"],
+            Bdl1: ["border-width:0;border-left-width:1px;border-style:solid"],
+            Bdstart1: ["border-width:0;border-$s-width:1px;border-style:solid"],
+            Bdend1: ["border-width:0;border-$e-width:1px;border-style:solid"],
+            Bdc: ["border-color", "color"],
+            Bdblkc: ["border-block-color", "color"],
+            Bdinlc: ["border-inline-color", "color"],
+            Bdtc: ["border-top-color", "color"],
+            Bdrc: ["border-right-color", "color"],
+            Bdbc: ["border-bottom-color", "color"],
             Bdlc: ["border-left-color", "color"],
             Bdstartc: ["border-$s-color", "color"], // Typically $s = left
+            Bdendc: ["border-$e-color", "color"], // Typically $e = right
+            Bdblksc: ["border-block-start-color", "color"],
+            Bdblkec: ["border-block-end-color", "color"],
+            Bdinlstartc: ["border-inline-start-color", "color"],
+            Bdinlendc: ["border-inline-end-color", "color"],
+            Bds: ["border-style", "lineStyle"],
+            Bdblkst: ["border-block-style", "lineStyle"],
+            Bdinls: ["border-inline-style"],
+            Bdts: ["border-top-style", "lineStyle"],
+            Bdrst: ["border-right-style", "lineStyle"],
+            Bdbs: ["border-bottom-style", "lineStyle"],
             Bdls: ["border-left-style", "lineStyle"],
             Bdstarts: ["border-$s-style", "lineStyle"], // Typically $s = left
+            Bdends: ["border-$e-style", "lineStyle"], // Typically $e = right
+            Bdblkss: ["border-block-start-style", "lineStyle"],
+            Bdblkes: ["border-block-end-style", "lineStyle"],
+            Bdinlstarts: ["border-inline-start-style", "lineStyle"],
+            Bdinlends: ["border-inline-end-style", "lineStyle"],
+            Bdw: ["border-width", "lineWidth"],
+            Bdblkw: ["border-block-width", "lineWidth"],
+            Bdinlw: ["border-inline-width", "lineWidth"],
+            Bdtw: ["border-top-width", "lineWidth"],
+            Bdrw: ["border-right-width", "lineWidth"],
+            Bdbw: ["border-bottom-width", "lineWidth"],
             Bdlw: ["border-left-width", "lineWidth"],
             Bdstartw: ["border-$s-width", "lineWidth"], // Typically $s = left
-            Bdrs: ["border-radius"],
-            Bdr: ["border-right", "lineWidth", "lineStyle", "color"],
-            Bdend: ["border-$e", "lineWidth", "lineStyle", "color"], // Typically $e = right
-            Bdrc: ["border-right-color", "color"],
-            Bdendc: ["border-$e-color", "color"], // Typically $e = right
-            Bdrst: ["border-right-style", "lineStyle"],
-            Bdends: ["border-$e-style", "lineStyle"], // Typically $e = right
-            Bdrw: ["border-right-width", "lineWidth"],
             Bdendw: ["border-$e-width", "lineWidth"], // Typically $e = right
-            Bdsp: ["border-spacing", { i: "inherit" }],
-            Bdsers: ["border-start-end-radius"],
-            Bdssrs: ["border-start-start-radius"],
-            Bds: ["border-style", "lineStyle"],
-            Bdt: ["border-top", "lineWidth", "lineStyle", "color"],
-            Bdtc: ["border-top-color", "color"],
+            Bdblksw: ["border-block-start-width", "lineWidth"],
+            Bdblkew: ["border-block-end-width", "lineWidth"],
+            Bdinlstartw: ["border-inline-start-width", "lineWidth"],
+            Bdinlendw: ["border-inline-end-width", "lineWidth"],
+            Bdrs: ["border-radius"],
+            Bdtrs: ["border-top-left-radius;border-top-right-radius"],
+            Bdrrs: ["border-top-right-radius;border-bottom-right-radius"],
+            Bdbrs: ["border-bottom-left-radius;border-bottom-right-radius"],
+            Bdlrs: ["border-top-left-radius;border-bottom-left-radius"],
+            Bdstartrs: ["border-top-$s-radius;border-bottom-$s-radius"],
+            Bdendrs: ["border-top-$e-radius;border-bottom-$e-radius"],
             Bdtlrs: ["border-top-left-radius"],
-            Bdtstartrs: ["border-top-$s-radius"], // Typically $s = left
             Bdtrrs: ["border-top-right-radius"],
+            Bdbrrs: ["border-bottom-right-radius"],
+            Bdblrs: ["border-bottom-left-radius"],
+            Bdtstartrs: ["border-top-$s-radius"], // Typically $s = left
             Bdtendrs: ["border-top-$e-radius"], // Typically $e = right
-            Bdts: ["border-top-style", "lineStyle"],
-            Bdtw: ["border-top-width", "lineWidth"],
-            Bdw: ["border-width", "lineWidth"],
+            Bdbendrs: ["border-bottom-$e-radius"], // Typically $e = right
+            Bdbstartrs: ["border-bottom-$s-radius"], // Typically $s = left
+            Bdssrs: ["border-start-start-radius"],
+            Bdsers: ["border-start-end-radius"],
+            Bdeers: ["border-end-end-radius"],
+            Bdesrs: ["border-end-start-radius"],
+            Bdcl: ["border-collapse", { c: "collapse", s: "separate" }],
+            Bdi: ["border-image", "an", "f", "rrss"],
+            Bdio: ["border-image-outset"],
+            Bdir: ["border-image-repeat", "rrss"],
+            Bdisl: ["border-image-slice", { f: "fill" }],
+            Bdiso: ["border-image-source", "n"],
+            Bdiw: ["border-image-width", "a"],
+            Bdsp: ["border-spacing", { i: "inherit" }],
+            In: ["inset", "a"],
+            Inblk: ["inset-block", "a"],
+            Ini: ["inset-inline", "a"],
             B: ["bottom", "a"],
             Bxdb: ["box-decoration-break", { s: "slice", c: "clone" }],
             Bxsh: ["box-shadow", "n", "color", { i: "inset" }],
@@ -1026,11 +1088,13 @@
                     o: "only"
                 }
             ],
+            Colm: ["columns"],
             Colmc: ["column-count", "a"],
             Colmf: [
                 "column-fill",
                 { a: "auto", b: "balance", ba: "balance-all" }
             ],
+            G: ["gap"],
             Colmg: ["column-gap", "nr"],
             Colmr: ["column-rule", "lineStyle", "color"],
             Colmrc: ["column-rule-color", "color"],
@@ -1042,7 +1106,6 @@
                 "a",
                 { mic: "min-content", mac: "max-content" }
             ], // No real way to specify a shorthand for fit-content() since it's a function.
-            Colm: ["columns"],
             Ct: [
                 "contain",
                 {
@@ -1056,10 +1119,10 @@
                     z: "size"
                 }
             ],
+            Ctiz: ["contain-intrinsic-size", "an"],
             Ctiblkz: ["contain-intrinsic-block-size", "an"],
             Ctih: ["contain-intrinsic-height", "an"],
             Ctiiz: ["contain-intrinsic-inline-size", "an"],
-            Ctiz: ["contain-intrinsic-size", "an"],
             Ctiw: ["contain-intrinsic-width", "an"],
             Ctr: ["container", "containerType"],
             Ctrn: ["container-name"],
@@ -1126,6 +1189,9 @@
                     r: "rtl"
                 }
             ],
+            Lc: [
+                "display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp;line-clamp"
+            ], // Proposed + Line-clamp requires display:-webkit-box and box-orient to work.
             D: [
                 "display",
                 {
@@ -1169,8 +1235,8 @@
             Fil: ["filter", "n"],
             Fx: ["flex", "n", "flexBasis"],
             Fxb: ["flex-basis", "flexBasis"],
-            Fxd: ["flex-direction", "flexDirection"],
             Fxf: ["flex-flow", "flexDirection", "flexWrap"],
+            Fxd: ["flex-direction", "flexDirection"],
             Fxg: ["flex-grow"],
             Fxs: ["flex-shrink"],
             Fxw: ["flex-wrap", "flexWrap"],
@@ -1267,7 +1333,6 @@
                     ppc: "preserve-parent-color"
                 }
             ],
-            G: ["gap"],
             Gr: [
                 "grid",
                 "an",
@@ -1373,11 +1438,8 @@
                 }
             ], // Experimental
             Iz: ["inline-size"],
-            In: ["inset", "a"],
-            Inblk: ["inset-block", "a"],
             Inblke: ["inset-block-end", "a"],
             Inblks: ["inset-block-start", "a"],
-            Ini: ["inset-inline", "a"],
             Inie: ["inset-inline-end", "a"],
             Inis: ["inset-inline-start", "a"],
             Is: [
@@ -1438,9 +1500,6 @@
                     s: "strict"
                 }
             ],
-            Lc: [
-                "display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp;line-clamp"
-            ], // Proposed + Line-clamp requires display:-webkit-box and box-orient to work.
             Lh: ["line-height", "nr"],
             Lhs: ["line-height-step"], // Experimental
             Lis: ["list-style", "n", "listStyleType", "listStylePosition"],
@@ -1448,11 +1507,13 @@
             Lisp: ["list-style-position", "listStylePosition"],
             List: ["list-style-type", "n", "listStyleType"],
             M: ["margin", "a"],
+            Mx: ["margin-left;margin-right", "a"],
+            My: ["margin-top;margin-bottom", "a"],
             Mblk: ["margin-block", "a"],
+            Mi: ["margin-inline", "a"],
             Mblke: ["margin-block-end", "a"],
             Mblks: ["margin-block-start", "a"],
             Mb: ["margin-bottom", "a"],
-            Mi: ["margin-inline", "a"],
             Mie: ["margin-inline-end", "a"],
             Mis: ["margin-inline-start", "a"],
             Ml: ["margin-left", "a"],
@@ -1575,11 +1636,13 @@
             Ovsbx: ["overscroll-behavior-x", "an", "ct"],
             Ovsby: ["overscroll-behavior-y", "an", "ct"],
             P: ["padding"],
+            Px: ["padding-left;padding-right"],
+            Py: ["padding-top;padding-bottom"],
             Pblk: ["padding-block"],
+            Pi: ["padding-inline"],
             Pblke: ["padding-block-end"],
             Pblks: ["padding-block-start"],
             Pb: ["padding-bottom"],
-            Pi: ["padding-inline"],
             Pie: ["padding-inline-end"],
             Pis: ["padding-inline-start"],
             Pl: ["padding-left"],
@@ -1607,36 +1670,6 @@
             ],
             Prs: ["perspective", "n"],
             Prso: ["perspective-origin", "origin"],
-            Plc: [
-                "place-content",
-                "nr",
-                "st",
-                "baselinePosition",
-                "overflowPosition",
-                "selfPosition",
-                "contentDistribution",
-                "contentPosition",
-                "lr"
-            ],
-            Pli: [
-                "place-items",
-                "nr",
-                "st",
-                "baselinePosition",
-                "overflowPosition",
-                "selfPosition",
-                "lr"
-            ],
-            Pls: [
-                "place-self",
-                "a",
-                "nr",
-                "st",
-                "baselinePosition",
-                "overflowPosition",
-                "selfPosition",
-                "lr"
-            ],
             Pe: [
                 "pointer-events",
                 "an",
@@ -1717,10 +1750,10 @@
             ],
             Scrm: ["scroll-margin"],
             Scrmblk: ["scroll-margin-block"],
+            Scrmi: ["scroll-margin-inline"],
             Scrmblke: ["scroll-margin-block-end"],
             Scrmblks: ["scroll-margin-block-start"],
             Scrmb: ["scroll-margin-bottom"],
-            Scrmi: ["scroll-margin-inline"],
             Scrmie: ["scroll-margin-inline-end"],
             Scrmis: ["scroll-margin-inline-start"],
             Scrml: ["scroll-margin-left"],
@@ -1730,10 +1763,10 @@
             Scrmt: ["scroll-margin-top"],
             Scrp: ["scroll-padding", "a"],
             Scrpblk: ["scroll-padding-block", "a"],
+            Scrpi: ["scroll-padding-inline", "a"],
             Scrpblke: ["scroll-padding-block-end", "a"],
             Scrpblks: ["scroll-padding-block-start", "a"],
             Scrpb: ["scroll-padding-bottom", "a"],
-            Scrpi: ["scroll-padding-inline", "a"],
             Scrpie: ["scroll-padding-inline-end", "a"],
             Scrpis: ["scroll-padding-inline-start", "a"],
             Scrpl: ["scroll-padding-left", "a"],
@@ -1938,16 +1971,19 @@
                     u: "under"
                 }
             ],
-            Tw: ["text-wrap", {
-                b: "balance",
-                nw: "nowrap",
-                p: "pretty",
-                r: "revert",
-                rl: "revert-layer",
-                s: "stable",
-                u: "unset",
-                w: "wrap"
-            }],
+            Tw: [
+                "text-wrap",
+                {
+                    b: "balance",
+                    nw: "nowrap",
+                    p: "pretty",
+                    r: "revert",
+                    rl: "revert-layer",
+                    s: "stable",
+                    u: "unset",
+                    w: "wrap"
+                }
+            ],
             T: ["top", "a"],
             Toa: [
                 "touch-action",
@@ -2066,30 +2102,6 @@
             Z: ["z-index", "a"],
             Zoo: ["zoom:1"],
 
-            // Helpers, shortcuts, combined rules
-
-            Bd1: ["border-width:1px;border-style:solid"],
-            Bdb1: ["border-width:0 0 1px;border-style:solid"],
-            Bdbrs: ["border-bottom-left-radius;border-bottom-right-radius"],
-            Bdend1: ["border-width:0;border-$e-width:1px;border-style:solid"],
-            Bdendrs: ["border-top-$e-radius;border-bottom-$e-radius"],
-            Bdl1: ["border-width:0;border-left-width:1px;border-style:solid"],
-            Bdlrs: ["border-top-left-radius;border-bottom-left-radius"],
-            Bdr1: ["border-width:0;border-right-width:1px;border-style:solid"],
-            Bdrrs: ["border-top-right-radius;border-bottom-right-radius"],
-            Bdstart1: ["border-width:0;border-$s-width:1px;border-style:solid"],
-            Bdstartrs: ["border-top-$s-radius;border-bottom-$s-radius"],
-            Bdt1: ["border-width:1px 0 0 0;border-style:solid"],
-            Bdtrs: ["border-top-left-radius;border-top-right-radius"],
-            Bdx: ["border-left;border-right"],
-            Bdx1: ["border-width:0 1px;border-style:solid"],
-            Bdy: ["border-top;border-bottom"],
-            Bdy1: ["border-width:1px 0;border-style:solid"],
-            Mx: ["margin-left;margin-right", "a"],
-            My: ["margin-top;margin-bottom", "a"],
-            Px: ["padding-left;padding-right"],
-            Py: ["padding-top;padding-bottom"],
-
             // Filter
             Blur: ["filter:blur($,)"],
             Brightness: ["filter:brightness($,)"],
@@ -2157,6 +2169,14 @@
         // property of a <form>, so always use the one from the prototype.
         getProperty = (node, name) =>
             Reflect.get(Object.getPrototypeOf(node), name, node),
+        // Position in a list as one character, to build a string that sorts.
+        // Not being in the list is before everything else.
+        rank = (list, item) => String.fromCharCode(list.indexOf(item) + 1),
+        rankPseudoClass = (name) =>
+            rank(
+                Object.values(config.pseudoClasses),
+                lookup(config.pseudoClasses, name) || name
+            ),
         makeSelector = (sel, pseudoClass, pseudoElement) =>
             "." +
             CSS.escape(sel) +
@@ -2169,7 +2189,8 @@
                   (lookup(config.pseudoElements, pseudoElement) ||
                       pseudoElement)
                 : ""),
-        rulePattern = /^(?:(?:([-a-z0-9]+)(?::([-a-z0-9]+))?)?([>_+~]|\|\|))?(\w+)(?:\(((?:\w|[,-/#$%])+)\))?(!)?(?::(\w+))?(?:::(\w+))?(?:--(\w+))?$/i,
+        rulePattern =
+            /^(?:(?:([-a-z0-9]+)(?::([-a-z0-9]+))?)?([>_+~]|\|\|))?(\w+)(?:\(((?:\w|[,-/#$%])+)\))?(!)?(?::(\w+))?(?:::(\w+))?(?:--(\w+))?$/i,
         //                    1----------1    2----------2    3-----------3  4---4     5----------------5    6-6     7---7       8---8       9---9
         // 1: parent selector to match an element name, matches a-z, A-Z, 0-9, plus hyphens
         // 2: parent pseudoclass, only with a parent selector, preferably shorthand from config.pseudoClasses, matches a-z, A-Z, 0-9, plus hyphens
@@ -2318,10 +2339,36 @@
             }
             // DEBUG_END
 
+            // Sort by at-rule, then class, then pseudo-class (its own, then
+            // the parent's), like Atomizer. The class name makes the order
+            // always the same.
+            var sortKey =
+                rank(Object.keys(config.atRules), match[9]) +
+                rank(Object.keys(config.classes), match[4]) +
+                rankPseudoClass(match[7]) +
+                rankPseudoClass(match[2]) +
+                className;
+
+            // Find where it goes. A binary search, because there can be
+            // thousands of rules.
+            var low = 0,
+                high = sortKeys.length;
+
+            while (low < high) {
+                var middle = (low + high) >> 1;
+
+                if (sortKeys[middle] < sortKey) {
+                    low = middle + 1;
+                } else {
+                    high = middle;
+                }
+            }
+
             // Invalid selectors throw. That must not stop other classes from
             // being processed.
             try {
-                styleSheet.insertRule(rule);
+                styleSheet.insertRule(rule, low);
+                sortKeys.splice(low, 0, sortKey);
             } catch (e) {
                 // DEBUG_START
                 if (config.settings.debug) {
@@ -2386,6 +2433,8 @@
             }
         },
         definedClasses = new Set(),
+        // Sorted, one for each rule in the stylesheet
+        sortKeys = [],
         hookedRoots = new WeakSet(),
         styleSheet = new CSSStyleSheet(),
         originalAttachShadow = Element.prototype.attachShadow,
@@ -2499,7 +2548,10 @@
         const timerEnd = timerStart("ACSS-ATTACH-SHADOW");
 
         if (config.settings.debug) {
-            console.log("ACSS-ATTACH-SHADOW", "Attaching shadow root to element");
+            console.log(
+                "ACSS-ATTACH-SHADOW",
+                "Attaching shadow root to element"
+            );
         }
         // DEBUG_END
 
