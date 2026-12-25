@@ -2339,25 +2339,32 @@
             }
             // DEBUG_END
 
-            // Sort by at-rule, then class, then pseudo-class (its own, then
-            // the parent's), like Atomizer. The class name makes the order
-            // always the same.
-            var sortKey =
+            // The strength of a rule, like Atomizer: at-rule, then class, then
+            // pseudo-class (its own, then the parent's). Rules that share this
+            // key go in the same stylesheet; those sheets are ordered
+            // weakest-to-strongest, so the browser's cascade gives the order.
+            var levelKey =
                 rank(Object.keys(config.atRules), match[9]) +
                 rank(Object.keys(config.classes), match[4]) +
                 rankPseudoClass(match[7]) +
-                rankPseudoClass(match[2]) +
-                className;
+                rankPseudoClass(match[2]);
 
-            // Find where it goes. A binary search, because there can be
-            // thousands of rules.
+            // The sheet for this strength level, made the first time it is
+            // needed and spliced into every hooked root in the right place.
+            var level = getLevel(levelKey),
+                sheet = level.sheet,
+                keys = level.keys;
+
+            // Within a level the class name keeps the order the same no matter
+            // when each class was seen. A binary search finds where it goes in
+            // this (usually small) sheet.
             var low = 0,
-                high = sortKeys.length;
+                high = keys.length;
 
             while (low < high) {
                 var middle = (low + high) >> 1;
 
-                if (sortKeys[middle] < sortKey) {
+                if (keys[middle] < className) {
                     low = middle + 1;
                 } else {
                     high = middle;
@@ -2367,19 +2374,19 @@
             // Invalid selectors throw. That must not stop other classes from
             // being processed.
             try {
-                styleSheet.insertRule(rule, low);
+                sheet.insertRule(rule, low);
 
                 // Values that the browser does not support leave an empty
                 // rule, which could be inside of an at-rule.
-                if (/{\s*}\s*}?$/.test(styleSheet.cssRules[low].cssText)) {
-                    styleSheet.deleteRule(low);
+                if (/{\s*}\s*}?$/.test(sheet.cssRules[low].cssText)) {
+                    sheet.deleteRule(low);
                     // DEBUG_START
                     if (config.settings.debug) {
                         console.log("ACSS-RULE", "Not supported: " + rule);
                     }
                     // DEBUG_END
                 } else {
-                    sortKeys.splice(low, 0, sortKey);
+                    keys.splice(low, 0, className);
                 }
             } catch (e) {
                 // DEBUG_START
@@ -2445,16 +2452,92 @@
             }
         },
         definedClasses = new Set(),
-        // Sorted, one for each rule in the stylesheet
-        sortKeys = [],
         hookedRoots = new WeakSet(),
-        styleSheet = new CSSStyleSheet(),
+        // One stylesheet per strength level, created as each level is first
+        // needed. levels maps a level key to its { sheet, keys } (keys are the
+        // class names in that sheet, sorted). orderedSheets holds the sheets in
+        // weakest-to-strongest order, with orderedKeys its parallel level keys.
+        // mySheets is used to tell our sheets from a root's own ones.
+        levels = new Map(),
+        orderedKeys = [],
+        orderedSheets = [],
+        mySheets = new Set(),
+        // Roots are held only through WeakRefs, so a removed root can still be
+        // collected. The list is pruned of dead refs whenever a sheet is added.
+        rootRefs = [],
         originalAttachShadow = Element.prototype.attachShadow,
-        adoptStyleSheet = (target) => {
-            var sheets = getProperty(target, "adoptedStyleSheets");
+        getLevel = (levelKey) => {
+            var level = levels.get(levelKey);
 
-            if (!sheets.includes(styleSheet)) {
-                sheets.push(styleSheet);
+            if (!level) {
+                var sheet = new CSSStyleSheet();
+
+                level = { sheet: sheet, keys: [] };
+                levels.set(levelKey, level);
+                mySheets.add(sheet);
+
+                // Put the new sheet in strength order among the others.
+                var low = 0,
+                    high = orderedKeys.length;
+
+                while (low < high) {
+                    var middle = (low + high) >> 1;
+
+                    if (orderedKeys[middle] < levelKey) {
+                        low = middle + 1;
+                    } else {
+                        high = middle;
+                    }
+                }
+
+                orderedKeys.splice(low, 0, levelKey);
+                orderedSheets.splice(low, 0, sheet);
+
+                // Give every live root the new sheet, in order, and forget the
+                // roots that have been collected.
+                rootRefs = rootRefs.filter((ref) => {
+                    var root = ref.deref();
+
+                    if (root) {
+                        adoptStyleSheet(root);
+                    }
+
+                    return root;
+                });
+            }
+
+            return level;
+        },
+        // Make the root use all of our sheets, in strength order, after any of
+        // its own. Replacing the list keeps the order right when a sheet was
+        // added after the root was first hooked.
+        adoptStyleSheet = (target) => {
+            // A root that moved to another document can not use our sheets,
+            // which belong to this document.
+            if (
+                target !== document &&
+                getProperty(target, "ownerDocument") !== document
+            ) {
+                return;
+            }
+
+            var current = getProperty(target, "adoptedStyleSheets"),
+                wanted = current
+                    .filter((sheet) => !mySheets.has(sheet))
+                    .concat(orderedSheets);
+
+            // Only replace the list when it would change, so unrelated roots
+            // are not churned and their styles are not needlessly recomputed.
+            if (
+                wanted.length !== current.length ||
+                wanted.some((sheet, index) => sheet !== current[index])
+            ) {
+                Reflect.set(
+                    Object.getPrototypeOf(target),
+                    "adoptedStyleSheets",
+                    wanted,
+                    target
+                );
             }
         },
         // One observer for all roots. Keeping one for each root would need a
@@ -2505,7 +2588,11 @@
         }),
         // Doing this again for the same target only checks for new classes.
         hookToDocument = (target) => {
-            hookedRoots.add(target);
+            if (!hookedRoots.has(target)) {
+                hookedRoots.add(target);
+                rootRefs.push(new WeakRef(target));
+            }
+
             adoptStyleSheet(target);
             processElements(
                 [...getProperty(target, "children")],
