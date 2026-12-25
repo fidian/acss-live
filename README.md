@@ -14,10 +14,10 @@ Usage
 Add this in your `<head>` of your document, then you're done. Use the minified version - it is faster and smaller because debugging and timing code is removed from the build. Using the bloated, unminified version is best when diagnosing issues or improving the library.
 
     <!-- Place this in your document's head. Make sure to include it before
-         any custom elements that use shadow roots are created. -->
+         any custom elements that use closed shadow roots are created. -->
     <script src="https://cdn.jsdelivr.net/npm/@fidian/acss-live/acss-live.min.js"></script>
 
-Or install it with npm and import it once, before any custom elements are created. Importing it without a DOM, such as when rendering on a server, does nothing.
+Or install it with npm and import it once, before any custom elements with closed shadow roots are created. Importing it without a DOM, such as when rendering on a server, does nothing.
 
     npm install @fidian/acss-live
 
@@ -179,7 +179,7 @@ Things to Know
 * **Untrusted markup:** class names can only make rules for elements that have that class. They can't add other selectors, `url()` or at-rules. Whoever controls class names can still restyle their own elements, such as covering the page with `Pos(f)`, so sanitize classes if that is a problem.
 * **Content Security Policy:** no `unsafe-inline` or `unsafe-eval` is needed. The library uses a constructed stylesheet.
 * **Memory:** rules are never removed. For values that change constantly, such as positions when dragging, use inline styles or CSS variables.
-* **Shadow DOM:** roots are found when `attachShadow()` is called. Declarative shadow roots and ones made before loading the library are not styled.
+* **Shadow DOM:** open and closed roots are found when `attachShadow()` is called. Open roots that exist already are found too, including nested ones: `<template shadowrootmode="open">` and roots attached before loading the library. Closed roots can only be found when the library is loaded before they are attached.
 * **Browsers:** Chrome 99, Edge 99, Firefox 101, Safari 16.4 or newer.
 
 

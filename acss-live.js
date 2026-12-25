@@ -2370,6 +2370,14 @@
                     }
 
                     if (includeChildren) {
+                        // Finds declarative shadow roots and ones attached
+                        // before the library was loaded. Closed roots can't be
+                        // found. Custom elements can redefine shadowRoot, so
+                        // always use the original property.
+                        hookToShadowRoot(
+                            Reflect.get(Element.prototype, "shadowRoot", node)
+                        );
+
                         for (var child of getProperty(node, "children")) {
                             list.push(child);
                         }
@@ -2434,6 +2442,7 @@
             timerEnd();
             // DEBUG_END
         }),
+        // Doing this again for the same target only checks for new classes.
         hookToDocument = (target) => {
             hookedRoots.add(target);
             adoptStyleSheet(target);
@@ -2447,6 +2456,13 @@
                 childList: true,
                 subtree: true
             });
+        },
+        // Stylesheets can't be shared with other documents, such as ones made
+        // by DOMParser.
+        hookToShadowRoot = (root) => {
+            if (root?.ownerDocument === document) {
+                hookToDocument(root);
+            }
         };
 
     // Merge default config with any from user
@@ -2471,6 +2487,12 @@
 
     hookToDocument(document);
 
+    // While the page is loading, an element can be found before the parser gets
+    // to its declarative shadow root, and that does not cause a mutation.
+    document.addEventListener("DOMContentLoaded", () =>
+        hookToDocument(document)
+    );
+
     // Patch attachShadow to catch new shadow roots so they can be processed.
     Element.prototype.attachShadow = function (init) {
         // DEBUG_START
@@ -2483,12 +2505,7 @@
 
         const result = originalAttachShadow.call(this, init);
 
-        // Declarative shadow roots are returned again by attachShadow, so they
-        // could already be hooked. Stylesheets can't be shared with other
-        // documents, such as ones made by DOMParser.
-        if (!hookedRoots.has(result) && result.ownerDocument === document) {
-            hookToDocument(result);
-        }
+        hookToShadowRoot(result);
 
         // DEBUG_START
         timerEnd();

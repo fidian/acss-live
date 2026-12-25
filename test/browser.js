@@ -7,6 +7,7 @@
 // COVERAGE   - directory where V8 coverage is written, for c8
 
 const fs = require("node:fs");
+const http = require("node:http");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { after, before } = require("node:test");
@@ -36,6 +37,7 @@ after(() => browser.close());
  * options.head: HTML placed before the library, such as configuration.
  * options.late: load the library after the body instead of in the head.
  * options.csp: Content-Security-Policy header.
+ * options.slow: more HTML, sent in chunks with a delay before each one.
  */
 async function run(body, fn, options = {}) {
     const page = await browser.newPage();
@@ -49,6 +51,10 @@ async function run(body, fn, options = {}) {
                 contentType: "text/javascript",
                 body: source
             });
+        }
+
+        if (options.slow) {
+            return route.continue();
         }
 
         return route.fulfill({
@@ -66,8 +72,12 @@ async function run(body, fn, options = {}) {
         await page.coverage.startJSCoverage();
     }
 
+    const server = options.slow && (await serveSlowly(body, options.slow));
+
     try {
-        await page.goto(origin);
+        await page.goto(
+            server ? `http://localhost:${server.address().port}` : origin
+        );
         const result = await page.evaluate(fn, options.arg);
 
         // Let mutation observers finish so their errors are reported.
@@ -97,7 +107,31 @@ async function run(body, fn, options = {}) {
         }
 
         await page.close();
+        server?.close();
     }
+}
+
+/**
+ * Routes can't send a page in chunks, so this needs a real server.
+ */
+async function serveSlowly(body, chunks) {
+    const server = http.createServer(async (request, response) => {
+        response.setHeader("Content-Type", "text/html");
+        response.write(
+            `<!DOCTYPE html><html><head>${script}</head><body>${body}`
+        );
+
+        for (const chunk of chunks) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            response.write(chunk);
+        }
+
+        response.end();
+    });
+
+    await new Promise((resolve) => server.listen(0, "localhost", resolve));
+
+    return server;
 }
 
 /**

@@ -116,6 +116,110 @@ test("styles a declarative shadow root that is attached again", async () => {
     assert.equal(result, "0.5");
 });
 
+const declarative = `<p><template shadowrootmode="open">
+        <b class="Op(0.5)"></b>
+        <div><template shadowrootmode="open"><b class="Op(0.25)"></b></template></div>
+    </template></p>`;
+
+for (const late of [false, true]) {
+    test(`styles declarative shadow roots, ${
+        late ? "loaded late" : "loaded in the head"
+    }`, async () => {
+        const { result, errors } = await run(
+            declarative,
+            async () => {
+                const tick = () => new Promise((resolve) => setTimeout(resolve));
+                const outer = document.querySelector("p").shadowRoot;
+                const inner = outer.querySelector("div").shadowRoot;
+                const opacity = (root) =>
+                    getComputedStyle(root.querySelector("b")).opacity;
+                const out = [opacity(outer), opacity(inner)];
+
+                // Is watched too
+                inner.querySelector("b").className = "Op(0.75)";
+                await tick();
+                out.push(opacity(inner));
+
+                return out;
+            },
+            { late }
+        );
+
+        assert.deepEqual(errors, []);
+        assert.deepEqual(result, ["0.5", "0.25", "0.75"]);
+    });
+}
+
+test("styles declarative shadow roots that arrive after the host", async () => {
+    const { result, errors } = await run(
+        "<p>",
+        () => {
+            const outer = document.querySelector("p").shadowRoot;
+            const inner = outer.querySelector("div").shadowRoot;
+
+            return [outer, inner].map(
+                (root) => getComputedStyle(root.querySelector("b")).opacity
+            );
+        },
+        {
+            slow: [
+                `<template shadowrootmode="open"><b class="Op(0.5)"></b><div>`,
+                `<template shadowrootmode="open">`,
+                `<b class="Op(0.25)"></b></template></div></template></p>`
+            ]
+        }
+    );
+
+    assert.deepEqual(errors, []);
+    assert.deepEqual(result, ["0.5", "0.25"]);
+});
+
+test("styles shadow roots attached before loading", async () => {
+    const { result, errors } = await run(
+        `<x-box></x-box><script>
+            customElements.define("x-box", class extends HTMLElement {
+                get shadowRoot() { throw new Error("Private"); }
+            });
+            box = document.querySelector("x-box");
+            outer = box.attachShadow({ mode: "open" });
+            outer.innerHTML = '<b class="Op(0.5)"></b><p></p><div></div>';
+            inner = outer.querySelector("p").attachShadow({ mode: "open" });
+            inner.innerHTML = '<b class="Op(0.25)"></b>';
+            hidden = outer.querySelector("div").attachShadow({ mode: "closed" });
+            hidden.innerHTML = '<b class="Op(0.5)"></b>';
+        </script>`,
+        () =>
+            [window.outer, window.inner, window.hidden].map(
+                (root) => getComputedStyle(root.querySelector("b")).opacity
+            ),
+        { late: true }
+    );
+
+    assert.deepEqual(errors, []);
+    assert.deepEqual(result, ["0.5", "0.25", "1"]);
+});
+
+test("ignores shadow roots that moved to another document", async () => {
+    const { result, errors } = await run("<iframe></iframe>", async () => {
+        const host = document.createElement("div");
+
+        host.attachShadow({ mode: "open" });
+        document.body.append(host);
+        document.querySelector("iframe").contentDocument.body.append(host);
+
+        const element = document.createElement("b");
+
+        element.className = "Op(0.5)";
+        document.body.append(element);
+        await new Promise((resolve) => setTimeout(resolve));
+
+        return getComputedStyle(element).opacity;
+    });
+
+    assert.deepEqual(errors, []);
+    assert.equal(result, "0.5");
+});
+
 test("survives adoptedStyleSheets being replaced, like Lit does", async () => {
     const { result } = await run("<p></p>", async () => {
         const root = document.querySelector("p").attachShadow({ mode: "open" });
