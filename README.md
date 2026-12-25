@@ -159,6 +159,19 @@ Set a global `acssLiveConfig` object before loading the library. Everything is o
     <script src="https://cdn.jsdelivr.net/npm/@fidian/acss-live/acss-live.min.js"></script>
 
 
+Stopping
+--------
+
+Call `acssLive.disconnect()` to stop watching the page and all shadow roots, such as when removing a widget or cleaning up after a test.
+
+    window.acssLive.disconnect();
+
+* Styles that were already made stay and keep working. No new ones are made.
+* Shadow roots that are attached afterwards are not styled at all.
+* `attachShadow()` stays patched, because other code could have patched it later. It only calls the original.
+* It can't be started again, other than by loading the library again.
+
+
 Things to Know
 --------------
 

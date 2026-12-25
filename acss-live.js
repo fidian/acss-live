@@ -2388,6 +2388,52 @@
                 sheets.push(styleSheet);
             }
         },
+        // One observer for all roots. Keeping one for each root would need a
+        // list to disconnect them, which keeps removed roots in memory.
+        observer = new MutationObserver((mutations) => {
+            // DEBUG_START
+            const timerEnd = timerStart("ACSS-MUTATION");
+
+            if (config.settings.debug) {
+                console.log("ACSS-MUTATION", "Detected mutations", mutations);
+            }
+            // DEBUG_END
+
+            var processedElements = new Set();
+
+            for (var mutation of mutations) {
+                // Libraries, like Lit, replace the whole list of stylesheets
+                // after attaching the shadow root. Elements that were removed
+                // are not in a hooked root.
+                var root = getProperty(mutation.target, "getRootNode").call(
+                    mutation.target
+                );
+
+                if (hookedRoots.has(root)) {
+                    adoptStyleSheet(root);
+                }
+
+                // attributes = yes
+                // characterData = no, but not monitored
+                // childList = no
+                if (mutation.type[0] === "a") {
+                    processElements([mutation.target], processedElements);
+                } else {
+                    // Using mutation.target.querySelectorAll('*') is much slower
+                    processElements(
+                        [...mutation.addedNodes].filter(
+                            (node) => getProperty(node, "nodeType") === 1
+                        ),
+                        processedElements,
+                        true
+                    );
+                }
+            }
+
+            // DEBUG_START
+            timerEnd();
+            // DEBUG_END
+        }),
         hookToDocument = (target) => {
             hookedRoots.add(target);
             adoptStyleSheet(target);
@@ -2396,44 +2442,7 @@
                 new Set(),
                 true
             );
-
-            new MutationObserver((mutations) => {
-                // DEBUG_START
-                const timerEnd = timerStart("ACSS-MUTATION");
-
-                if (config.settings.debug) {
-                    console.log("ACSS-MUTATION", "Detected mutations", mutations);
-                }
-                // DEBUG_END
-
-                // Libraries, like Lit, replace the whole list of stylesheets
-                // after attaching the shadow root.
-                adoptStyleSheet(target);
-
-                var processedElements = new Set();
-
-                for (var mutation of mutations) {
-                    // attributes = yes
-                    // characterData = no, but not monitored
-                    // childList = no
-                    if (mutation.type[0] === "a") {
-                        processElements([mutation.target], processedElements);
-                    } else {
-                        // Using mutation.target.querySelectorAll('*') is much slower
-                        processElements(
-                            [...mutation.addedNodes].filter(
-                                (node) => getProperty(node, "nodeType") === 1
-                            ),
-                            processedElements,
-                            true
-                        );
-                    }
-                }
-
-                // DEBUG_START
-                timerEnd();
-                // DEBUG_END
-            }).observe(target, {
+            observer.observe(target, {
                 attributeFilter: ["class"], // Enables monitoring of attributes
                 childList: true,
                 subtree: true
@@ -2486,6 +2495,16 @@
         // DEBUG_END
 
         return result;
+    };
+
+    window.acssLive = {
+        // Stop watching for changes. Styles that were made stay. The patched
+        // attachShadow could be wrapped by other code by now, so it is not
+        // restored and only calls the original.
+        disconnect() {
+            observer.disconnect();
+            hookToDocument = () => {};
+        }
     };
 
     // DEBUG_START

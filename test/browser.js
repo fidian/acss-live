@@ -22,7 +22,10 @@ let browser;
 let coverageId = 0;
 
 before(async () => {
-    browser = await chromium.launch({ channel: "chrome" });
+    browser = await chromium.launch({
+        channel: "chrome",
+        args: ["--js-flags=--expose-gc"]
+    });
 });
 
 after(() => browser.close());

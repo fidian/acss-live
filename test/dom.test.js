@@ -133,6 +133,120 @@ test("survives adoptedStyleSheets being replaced, like Lit does", async () => {
     assert.deepEqual(result, ["0.5", 2]);
 });
 
+test("restores the stylesheet in the root that changed", async () => {
+    const { result, errors } = await run("<p></p><p></p>", async () => {
+        const tick = () => new Promise((resolve) => setTimeout(resolve));
+        const roots = [...document.querySelectorAll("p")].map((element) =>
+            element.attachShadow({ mode: "open" })
+        );
+
+        await tick();
+        roots[0].innerHTML = "<div><b></b></div>";
+        roots[1].innerHTML = "<div><b></b></div>";
+        await tick();
+        roots[0].adoptedStyleSheets = [];
+
+        // The change is on an element that is removed before it is noticed
+        const b = roots[0].querySelector("b");
+
+        b.className = "Op(0.5)";
+        b.remove();
+        roots[1].querySelector("b").className = "Op(0.25)";
+        await tick();
+        roots[0].append(b);
+
+        return [
+            getComputedStyle(b).opacity,
+            getComputedStyle(roots[1].querySelector("b")).opacity,
+            ...roots.map((root) => root.adoptedStyleSheets.length)
+        ];
+    });
+
+    assert.deepEqual(errors, []);
+    assert.deepEqual(result, ["0.5", "0.25", 1, 1]);
+});
+
+test("disconnect stops watching and keeps styles", async () => {
+    const { result, errors } = await run(
+        `<p class="Op(0.5)"></p><div></div><div></div>`,
+        async () => {
+            const tick = () => new Promise((resolve) => setTimeout(resolve));
+            const add = (parent, className) => {
+                const element = document.createElement("b");
+
+                element.className = className;
+                parent.append(element);
+
+                return element;
+            };
+            const [host, later] = document.querySelectorAll("div");
+            const root = host.attachShadow({ mode: "closed" });
+            const before = add(root, "Op(0.25)");
+
+            await tick();
+
+            // Not noticed yet when disconnecting
+            const elements = [
+                document.querySelector("p"),
+                before,
+                add(document.body, "Op(0.1)")
+            ];
+
+            window.acssLive.disconnect();
+            window.acssLive.disconnect();
+
+            const laterRoot = later.attachShadow({ mode: "open" });
+
+            elements.push(
+                add(document.body, "Op(0.2)"),
+                add(root, "Op(0.3)"),
+                add(laterRoot, "Op(0.4)"),
+                // Known classes still work where the stylesheet is used
+                add(root, "Op(0.5)"),
+                add(laterRoot, "Op(0.5)")
+            );
+            await tick();
+
+            return [
+                elements.map((element) => getComputedStyle(element).opacity),
+                document.adoptedStyleSheets[0].cssRules.length,
+                laterRoot.adoptedStyleSheets.length
+            ];
+        }
+    );
+
+    assert.deepEqual(errors, []);
+    assert.deepEqual(result, [
+        ["0.5", "0.25", "1", "1", "1", "1", "0.5", "1"],
+        2,
+        0
+    ]);
+});
+
+test("does not keep removed shadow roots in memory", async () => {
+    const { result } = await run("", async () => {
+        const refs = [];
+
+        for (let i = 0; i < 20; i += 1) {
+            const host = document.createElement("div");
+
+            document.body.append(host);
+            host.attachShadow({ mode: "open" }).innerHTML = "<b></b>";
+            refs.push(new WeakRef(host.shadowRoot));
+            host.remove();
+        }
+
+        for (let i = 0; i < 10; i += 1) {
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            window.gc();
+        }
+
+        return refs.filter((ref) => ref.deref()).length;
+    });
+
+    assert.ok(result < 3, `${result} of 20 left`);
+});
+
 test("attachShadow works in other documents", async () => {
     const { result } = await run("", () => {
         const other = new DOMParser().parseFromString("<p></p>", "text/html");
