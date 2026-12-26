@@ -2463,8 +2463,39 @@
         orderedSheets = [],
         mySheets = new Set(),
         // Roots are held only through WeakRefs, so a removed root can still be
-        // collected. The list is pruned of dead refs whenever a sheet is added.
+        // collected. The list is pruned of dead refs whenever the sheets are
+        // adopted.
         rootRefs = [],
+        // A scan or a batch of mutations can create many strength levels at
+        // once. Adopting every sheet into every root as each level appears is
+        // O(levels x roots) work per level; instead, levels are spliced into
+        // the ordered lists right away and each live root is re-adopted just
+        // once, when the outermost scan or mutation batch finishes.
+        batchDepth = 0,
+        adoptPending = false,
+        batch = (work) => {
+            batchDepth++;
+
+            try {
+                work();
+            } finally {
+                if (!--batchDepth && adoptPending) {
+                    adoptPending = false;
+
+                    // Re-adopt every live root, and forget the ones that have
+                    // been collected.
+                    rootRefs = rootRefs.filter((ref) => {
+                        var root = ref.deref();
+
+                        if (root) {
+                            adoptStyleSheet(root);
+                        }
+
+                        return root;
+                    });
+                }
+            }
+        },
         originalAttachShadow = Element.prototype.attachShadow,
         getLevel = (levelKey) => {
             var level = levels.get(levelKey);
@@ -2493,17 +2524,8 @@
                 orderedKeys.splice(low, 0, levelKey);
                 orderedSheets.splice(low, 0, sheet);
 
-                // Give every live root the new sheet, in order, and forget the
-                // roots that have been collected.
-                rootRefs = rootRefs.filter((ref) => {
-                    var root = ref.deref();
-
-                    if (root) {
-                        adoptStyleSheet(root);
-                    }
-
-                    return root;
-                });
+                // Live roots get the new sheet when the batch finishes.
+                adoptPending = true;
             }
 
             return level;
@@ -2542,7 +2564,7 @@
         },
         // One observer for all roots. Keeping one for each root would need a
         // list to disconnect them, which keeps removed roots in memory.
-        observer = new MutationObserver((mutations) => {
+        observer = new MutationObserver((mutations) => batch(() => {
             // DEBUG_START
             const timerEnd = timerStart("ACSS-MUTATION");
 
@@ -2585,9 +2607,9 @@
             // DEBUG_START
             timerEnd();
             // DEBUG_END
-        }),
+        })),
         // Doing this again for the same target only checks for new classes.
-        hookToDocument = (target) => {
+        hookToDocument = (target) => batch(() => {
             if (!hookedRoots.has(target)) {
                 hookedRoots.add(target);
                 rootRefs.push(new WeakRef(target));
@@ -2604,7 +2626,7 @@
                 childList: true,
                 subtree: true
             });
-        },
+        }),
         // Stylesheets can't be shared with other documents, such as ones made
         // by DOMParser.
         hookToShadowRoot = (root) => {

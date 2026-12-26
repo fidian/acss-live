@@ -271,6 +271,37 @@ test("restores the stylesheet in the root that changed", async () => {
     assert.deepEqual(result, ["0.5", "0.25", 1, 1]);
 });
 
+test("a new strength level reaches roots not touched in that batch", async () => {
+    const { result, errors } = await run("<p></p><p></p><p></p>", async () => {
+        const tick = () => new Promise((resolve) => setTimeout(resolve));
+        const roots = [...document.querySelectorAll("p")].map((element) =>
+            element.attachShadow({ mode: "open" })
+        );
+
+        // Every root shares one weak strength level, so each adopts one sheet.
+        for (const root of roots) {
+            root.innerHTML = `<i class="D(b)"></i>`;
+        }
+
+        await tick();
+        const before = roots.map((root) => root.adoptedStyleSheets.length);
+
+        // In a single batch, create a brand-new strength level by changing only
+        // the first root and the document. The other roots are untouched in
+        // this batch but must still receive the new sheet, in order.
+        roots[0].querySelector("i").className = "D(b) Op(0.5)";
+        document.body.insertAdjacentHTML("beforeend", `<i class="Op(0.5)"></i>`);
+        await tick();
+        const after = roots.map((root) => root.adoptedStyleSheets.length);
+
+        return { before, after };
+    });
+
+    assert.deepEqual(errors, []);
+    assert.deepEqual(result.before, [1, 1, 1]);
+    assert.deepEqual(result.after, [2, 2, 2]);
+});
+
 test("disconnect stops watching and keeps styles", async () => {
     const { result, errors } = await run(
         `<p class="Op(0.5)"></p><div></div><div></div>`,
